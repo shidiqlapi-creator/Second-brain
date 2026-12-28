@@ -48,6 +48,11 @@ nav,nav.buka{position:static;display:flex;width:auto;grid-row:1/4;min-height:0;p
 main,#f,#status{grid-column:2}main{grid-row:1;padding:24px}#status{grid-row:2}#f{grid-row:3;padding:10px 24px}
 .grid{grid-template-columns:repeat(3,1fr)}.l2{grid-column:span 2}}
 #auth{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;justify-content:center;gap:10px;padding:24px;max-width:360px;margin:auto}#auth[hidden]{display:none}
+.baris{flex-wrap:wrap}.baris select{max-width:150px}
+.papan{display:flex;gap:10px;overflow-x:auto;margin-top:10px;align-items:flex-start}
+.kolom{flex:0 0 240px;background:var(--bm);border-radius:14px;padding:10px}
+.kartu{background:var(--k);border:1px solid var(--g);border-radius:10px;padding:10px;margin-top:8px;overflow-wrap:anywhere}
+.kartu select{width:100%;margin-top:6px;font-size:.8rem}
 </style>
 </head>
 <body>
@@ -58,11 +63,11 @@ main,#f,#status{grid-column:2}main{grid-row:1;padding:24px}#status{grid-row:2}#f
 <button id="tirai" aria-label="Tutup menu" hidden></button>
 <main id="isi"></main>
 <p id="status" aria-live="polite"></p>
-<form id="f"><button type="button" id="mic" aria-label="Rekam suara">🎤</button><input id="i" placeholder="Quick capture: besok kirim laporan…" aria-label="Catatan baru" autocomplete="off"><button type="submit">Simpan</button></form>
+<form id="f"><button type="button" id="mic" aria-label="Rekam suara">🎤</button><input id="i" placeholder="Catat apa saja…" aria-label="Catatan baru" autocomplete="off"><button type="submit">Simpan</button></form>
 </div>
 <script>
 const $=id=>document.getElementById(id),KAT=['Tugas','Ide','Catatan','Jurnal','Inbox','Project','Learning','Career','Growth','Finance','Goal','Resource'];
-let D=[],aktif='Overview',q='',buka=false,yakin=false;
+let D=[],aktif='Hari Ini',q='',buka=false,yakin=false;
 try{D=(JSON.parse(localStorage.getItem('otak'))||[]).filter(x=>x.k!=='Tugas')}catch(e){}
 const simpan=()=>{try{localStorage.setItem('otak',JSON.stringify(D.filter(x=>x.k!=='Tugas')))}catch(e){}};
 const pecah=t=>t.split(/\n|;|[.!?](?=\s|$)|,?\s+\b(?:terus|trus|lalu|kemudian|habis itu)\b\s+/i).map(x=>x.trim()).filter(Boolean);
@@ -82,7 +87,11 @@ function baris(x,lengkap){
   if(x.k==='Tugas'){const c=el('input');c.type='checkbox';c.checked=!!x.ok;c.setAttribute('aria-label','Selesai');c.onchange=()=>cloud.selesai(x,c.checked);r.append(c)}
   r.append(el('span',x.t));
   if(x.k==='Tugas'){const b=el('button',x.p?'★':'☆','bintang');b.setAttribute('aria-label','Prioritas');b.onclick=()=>cloud.prioritas(x);r.append(b)}
-  if(lengkap&&x.k!=='Tugas'){const s=el('select');s.setAttribute('aria-label','Kategori');KAT.forEach(k=>s.append(new Option(k,k,false,k===x.k)));s.onchange=()=>{if(s.value==='Tugas'){cloud.tambah(x.t);D.splice(D.indexOf(x),1)}else x.k=s.value;ubah()};const h=el('button','✕');h.setAttribute('aria-label','Hapus');h.onclick=()=>{D.splice(D.indexOf(x),1);ubah()};r.append(s,h)}
+  if(lengkap){
+    r.append(pilihPara(x));
+    const a=el('button',x.arsip?'Pulihkan':'Arsip');a.onclick=()=>atur(x,{arsip:!x.arsip});r.append(a);
+    if(x.k!=='Tugas'){const h=el('button','✕');h.setAttribute('aria-label','Hapus');h.onclick=()=>{D.splice(D.indexOf(x),1);ubah()};r.append(h)}
+  }
   return r;
 }
 function daftar(d,a,lengkap){if(!a.length)d.append(el('small','Belum ada isi.'));a.forEach(x=>d.append(baris(x,lengkap)))}
@@ -108,36 +117,58 @@ function overview(m){
   kal.append(k);
   daftar(panel(g,'Catatan dan ide terbaru','l2'),D.filter(x=>x.k==='Catatan'||x.k==='Ide').slice(0,4));
 }
-const MENU={WORKSPACE:['Overview','Quick Capture','Daily Planner','Tasks'],MANAGEMENT:['Projects','Knowledge Hub','Learning','Career','Personal Growth','Finance'],PERSONAL:['Journal','Goals','Resources'],SYSTEM:['Global Search','Settings']};
-const HAL={'Quick Capture':['Inbox'],Tasks:['Tugas'],Projects:['Project'],'Knowledge Hub':['Catatan','Ide'],Learning:['Learning'],Career:['Career'],'Personal Growth':['Growth'],Finance:['Finance'],Journal:['Jurnal'],Goals:['Goal'],Resources:['Resource'],'Global Search':KAT};
-const pindah=n=>{aktif=n;q='';buka=yakin=false;$('status').textContent='';gambar();$('isi').scrollTop=0};
+const PARA=['Projects','Areas','Resources'];
+let W={Projects:['Second Brain'],Areas:['Pekerjaan','Keuangan','Pengembangan Diri'],Resources:['AI','Trading']},pilih='',filter='';
+try{W=JSON.parse(localStorage.getItem('para'))||W}catch(e){}
+const simpanW=()=>{try{localStorage.setItem('para',JSON.stringify(W))}catch(e){}};
+const wadah=j=>[...new Set([...W[j],...D.filter(x=>(x.para||'').startsWith(j+'/')).map(x=>x.para.slice(j.length+1))])];
+const semua=()=>PARA.flatMap(j=>wadah(j).map(n=>j+'/'+n));
+function atur(x,o){if(x.k==='Tugas')cloud.atur(x,o);else{Object.assign(x,o);ubah()}}
+function pilihPara(x){
+  const s=el('select');s.setAttribute('aria-label','Tempat di PARA');s.append(new Option('Belum ditempatkan',''));
+  semua().forEach(p=>s.append(new Option(p,p,false,p===x.para)));s.onchange=()=>atur(x,{para:s.value});return s;
+}
+const MENU=['Hari Ini','Inbox','Kanban',...PARA,'Archives','Settings'];
+const pindah=n=>{aktif=n;q=pilih='';buka=yakin=false;$('status').textContent='';gambar();$('isi').scrollTop=0};
+function papan(m){
+  const f=el('select');f.setAttribute('aria-label','Saring');f.append(new Option('Semua tugas',''));semua().forEach(p=>f.append(new Option(p,p,false,p===filter)));
+  f.onchange=()=>{filter=f.value;gambar()};m.append(f);
+  const b=el('div',null,'papan');m.append(b);
+  const st=window.STATUS||[],tugas=D.filter(x=>x.k==='Tugas'&&!x.arsip&&(!filter||x.para===filter));
+  st.forEach(k=>{
+    const a=tugas.filter(x=>x.asli.status===k.n),c=el('div',null,'kolom');c.append(el('strong',k.n+' ('+a.length+')'));
+    c.ondragover=e=>e.preventDefault();
+    c.ondrop=e=>{e.preventDefault();const x=D.find(y=>y.id===e.dataTransfer.getData('text'));if(x&&x.asli.status!==k.n)cloud.pindah(x,k.n)};
+    a.slice(0,k.d?15:100).forEach(x=>{
+      const d=el('div',null,'kartu'),s=el('select');d.draggable=true;d.ondragstart=e=>e.dataTransfer.setData('text',x.id);
+      d.append(el('div',x.t),el('small',[x.asli.tenggat,x.para].filter(Boolean).join(' · ')));
+      s.setAttribute('aria-label','Status');st.forEach(y=>s.append(new Option(y.n,y.n,false,y.n===k.n)));s.onchange=()=>cloud.pindah(x,s.value);
+      d.append(s,pilihPara(x));c.append(d);
+    });
+    b.append(c);
+  });
+}
 function gambar(){
-  const nav=$('nav'),m=$('isi');nav.textContent=m.textContent='';nav.className=buka?'buka':'';nav.append(el('strong','Second Brain','merek'));
-  $('tirai').hidden=!buka;
-  Object.entries(MENU).forEach(([grup,a])=>{nav.append(el('small',grup));a.forEach(n=>{const b=el('button',n);b.setAttribute('aria-pressed',n===aktif);b.onclick=()=>pindah(n);nav.append(b)})});
-  const lain=el('button','✕ Tutup','lain');lain.onclick=()=>{buka=false;gambar()};nav.prepend(lain);
-  if(aktif==='Overview')return overview(m);
-  m.append(el('h2',aktif));
-  if(aktif==='Daily Planner'){
-    const t=D.filter(x=>x.k==='Tugas'&&!x.ok),g=el('div',null,'grid');m.append(g);
-    daftar(panel(g,'Prioritas hari ini'),t.filter(x=>x.p));daftar(panel(g,'Tugas lain','l2'),t.filter(x=>!x.p));return;
+  const nav=$('nav'),m=$('isi');nav.textContent=m.textContent='';nav.className=buka?'buka':'';$('tirai').hidden=!buka;
+  const lain=el('button','✕ Tutup','lain');lain.onclick=()=>{buka=false;gambar()};nav.append(lain,el('strong','Second Brain','merek'));
+  MENU.forEach(n=>{const b=el('button',n);b.setAttribute('aria-pressed',n===aktif);b.onclick=()=>pindah(n);nav.append(b)});
+  if(aktif==='Hari Ini')return overview(m);
+  m.append(el('h2',pilih?aktif+' / '+pilih:aktif));
+  if(aktif==='Kanban')return papan(m);
+  if(aktif==='Settings'){const d=panel(m,'Akun'),k=el('button','Keluar akun');k.onclick=()=>cloud.keluar();d.append(el('p','Tugas tersinkron. Catatan dan daftar PARA masih tersimpan di perangkat ini.'),k);return}
+  if(PARA.includes(aktif)&&!pilih){
+    const d=panel(m);wadah(aktif).forEach(n=>{const x=D.filter(y=>y.para===aktif+'/'+n&&!y.arsip),b=el('button',n+' · '+x.length+' item');b.style.cssText='display:block;width:100%;text-align:left;margin-bottom:8px';b.onclick=()=>{pilih=n;gambar()};d.append(b)});
+    const f=el('form'),i=el('input');i.placeholder='Nama baru';i.required=true;i.setAttribute('aria-label','Nama baru');f.append(i,el('button','Tambah'));
+    f.onsubmit=e=>{e.preventDefault();const n=i.value.trim();if(n&&!W[aktif].includes(n)){W[aktif].push(n);simpanW()}gambar()};d.append(f);return;
   }
-  if(aktif==='Settings'){
-    const d=panel(m,'Data'),h=el('button',yakin?'Ketuk lagi untuk menghapus semua':'Hapus semua data');
-    h.onclick=()=>{if(!yakin){yakin=true;return gambar()}D=D.filter(x=>x.k==='Tugas');yakin=false;ubah()};
-    const k=el('button','Keluar akun');k.onclick=()=>cloud.keluar();d.append(k);
-    d.append(el('p',D.length+' isian. Tugas tersinkron dengan kanban, sisanya hanya di perangkat ini. Hapus data tidak menyentuh tugas.'),h);return;
-  }
-  if(aktif==='Finance')m.append(el('p','Transaksi tetap dicatat di aplikasi keuangan Anda. Halaman ini untuk catatan rencana keuangan.','ket'));
-  const c=el('input');c.placeholder='Cari';c.value=q;c.setAttribute('aria-label','Cari');const d=el('div',null,'p');d.style.marginTop='10px';
-  const isi=()=>{d.textContent='';daftar(d,D.filter(x=>HAL[aktif].includes(x.k)&&x.t.toLowerCase().includes(q.toLowerCase())),true)};
-  c.oninput=()=>{q=c.value;isi()};isi();m.append(c,d);
+  const d=panel(m);
+  daftar(d,D.filter(x=>aktif==='Inbox'?x.k!=='Tugas'&&!x.para&&!x.arsip:aktif==='Archives'?x.arsip:x.para===aktif+'/'+pilih&&!x.arsip),true);
 }
 function masuk(t){
-  const h=HAL[aktif],tetap=h&&!['Quick Capture','Global Search'].includes(aktif);
-  const baru=pecah(t).map(x=>({t:x,k:tetap?(h.includes(pilah(x))?pilah(x):h[0]):pilah(x),w:Date.now()}));
+  
+  const baru=pecah(t).map(x=>({t:x,k:pilah(x),w:Date.now(),para:pilih?aktif+'/'+pilih:semua().find(p=>x.toLowerCase().includes(p.split('/')[1].toLowerCase()))||''}));
   if(!baru.length)return;
-  baru.filter(x=>x.k==='Tugas').forEach(x=>cloud.tambah(x.t));D.unshift(...baru.filter(x=>x.k!=='Tugas'));ubah();$('status').textContent='Tersimpan: '+baru.map(x=>x.k).join(', ');
+  baru.filter(x=>x.k==='Tugas').forEach(x=>cloud.tambah(x.t,x.para));D.unshift(...baru.filter(x=>x.k!=='Tugas'));ubah();$('status').textContent='Tersimpan: '+baru.map(x=>x.k).join(', ');
 }
 $('buka').onclick=()=>{buka=true;gambar()};
 $('tirai').onclick=()=>{buka=false;gambar()};
@@ -162,18 +193,25 @@ const beres=n=>{const s=set.statuses.find(x=>x.n===n);return s?!!s.d:/done|seles
 const gagal=()=>{$('status').textContent='Gagal menyimpan ke cloud.'};
 const ref=x=>F.doc(col,x.id);
 function susun(){
-  const t=mentah.map(([id,v])=>({id,k:'Tugas',t:v.judul||'Tanpa judul',ok:beres(v.status),p:v.prioritas===set.prios[0],w:+id.slice(1),asli:v})).sort((a,b)=>b.w-a.w);
+  window.STATUS=set.statuses;
+  const t=mentah.map(([id,v])=>({id,k:'Tugas',t:v.judul||'Tanpa judul',ok:beres(v.status),p:v.prioritas===set.prios[0],w:+id.slice(1),para:v.para||'',arsip:!!v.arsip,asli:v})).sort((a,b)=>b.w-a.w);
   D=[...t,...D.filter(x=>x.k!=='Tugas')];gambar();
 }
 window.cloud={
-  tambah(judul){
+  tambah(judul,para=''){
     const id=Date.now()+Math.floor(Math.random()*1000),b=new Date();b.setDate(b.getDate()+1);
-    F.setDoc(F.doc(col,'t'+id),{id,judul,jenis:'',status:set.statuses[0].n,prioritas:'',mulai:iso(),tenggat:/\bbesok\b/i.test(judul)?iso(b):'',selesai:'',ex:{}}).catch(gagal);
+    F.setDoc(F.doc(col,'t'+id),{id,judul,jenis:'',status:set.statuses[0].n,prioritas:'',mulai:iso(),tenggat:/\bbesok\b/i.test(judul)?iso(b):'',selesai:'',ex:{},para}).catch(gagal);
   },
   selesai(x,ya){
     const v=x.asli,s=set.statuses.find(y=>!!y.d===ya);if(!s)return;
     if(ya&&v.tenggat&&v.tenggat<iso()&&!v.alasan){$('status').textContent='Tugas lewat tenggat. Selesaikan di kanban agar alasannya tercatat.';return gambar()}
     F.updateDoc(ref(x),{status:s.n,selesai:ya?iso():'',upd:iso(),sh:F.arrayUnion({tgl:iso(),dari:v.status,ke:s.n})}).catch(gagal);
+  },
+  atur(x,o){F.updateDoc(ref(x),o).catch(gagal)},
+  pindah(x,n){
+    const v=x.asli,ya=beres(n);
+    if(ya&&v.tenggat&&v.tenggat<iso()&&!v.alasan){$('status').textContent='Tugas lewat tenggat. Selesaikan di kanban lama agar alasannya tercatat.';return gambar()}
+    F.updateDoc(ref(x),{status:n,selesai:ya?v.selesai||iso():'',upd:iso(),sh:F.arrayUnion({tgl:iso(),dari:v.status,ke:n})}).catch(gagal);
   },
   prioritas(x){F.updateDoc(ref(x),{prioritas:x.p?set.prios[1]||'':set.prios[0]}).catch(gagal)},
   keluar(){A.signOut(auth)}
