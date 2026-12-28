@@ -53,6 +53,7 @@ main,#f,#status{grid-column:2}main{grid-row:1;padding:24px}#status{grid-row:2}#f
 .kolom{flex:0 0 240px;background:var(--bm);border-radius:14px;padding:10px}
 .kartu{background:var(--k);border:1px solid var(--g);border-radius:10px;padding:10px;margin-top:8px;overflow-wrap:anywhere}
 .kartu select{width:100%;margin-top:6px;font-size:.8rem}
+iframe{width:100%;height:calc(100% - 44px);border:1px solid var(--g);border-radius:12px;background:var(--k)}
 </style>
 </head>
 <body>
@@ -69,7 +70,7 @@ main,#f,#status{grid-column:2}main{grid-row:1;padding:24px}#status{grid-row:2}#f
 const $=id=>document.getElementById(id),KAT=['Tugas','Ide','Catatan','Jurnal','Inbox','Project','Learning','Career','Growth','Finance','Goal','Resource'];
 let D=[],aktif='Hari Ini',q='',buka=false,yakin=false;
 try{D=(JSON.parse(localStorage.getItem('otak'))||[]).filter(x=>x.k!=='Tugas')}catch(e){}
-const simpan=()=>{try{localStorage.setItem('otak',JSON.stringify(D.filter(x=>x.k!=='Tugas')))}catch(e){}};
+const simpan=()=>{window.cloud?.sinkron();try{localStorage.setItem('otak',JSON.stringify(D.filter(x=>x.k!=='Tugas')))}catch(e){}};
 const pecah=t=>t.split(/\n|;|[.!?](?=\s|$)|,?\s+\b(?:terus|trus|lalu|kemudian|habis itu)\b\s+/i).map(x=>x.trim()).filter(Boolean);
 function pilah(t){
   if(/\b(ide|kepikiran|gimana kalau|konsep)\b/i.test(t))return 'Ide';
@@ -120,7 +121,7 @@ function overview(m){
 const PARA=['Projects','Areas','Resources'];
 let W={Projects:['Second Brain'],Areas:['Pekerjaan','Keuangan','Pengembangan Diri'],Resources:['AI','Trading']},pilih='',filter='';
 try{W=JSON.parse(localStorage.getItem('para'))||W}catch(e){}
-const simpanW=()=>{try{localStorage.setItem('para',JSON.stringify(W))}catch(e){}};
+const simpanW=()=>{window.cloud?.sinkron();try{localStorage.setItem('para',JSON.stringify(W))}catch(e){}};
 const wadah=j=>[...new Set([...W[j],...D.filter(x=>(x.para||'').startsWith(j+'/')).map(x=>x.para.slice(j.length+1))])];
 const semua=()=>PARA.flatMap(j=>wadah(j).map(n=>j+'/'+n));
 function atur(x,o){if(x.k==='Tugas')cloud.atur(x,o);else{Object.assign(x,o);ubah()}}
@@ -128,7 +129,7 @@ function pilihPara(x){
   const s=el('select');s.setAttribute('aria-label','Tempat di PARA');s.append(new Option('Belum ditempatkan',''));
   semua().forEach(p=>s.append(new Option(p,p,false,p===x.para)));s.onchange=()=>atur(x,{para:s.value});return s;
 }
-const MENU=['Hari Ini','Inbox','Kanban',...PARA,'Archives','Settings'];
+const MENU=['Hari Ini','Inbox','Kanban','Kelola Tugas',...PARA,'Archives','Settings'];
 const pindah=n=>{aktif=n;q=pilih='';buka=yakin=false;$('status').textContent='';gambar();$('isi').scrollTop=0};
 function papan(m){
   const f=el('select');f.setAttribute('aria-label','Saring');f.append(new Option('Semua tugas',''));semua().forEach(p=>f.append(new Option(p,p,false,p===filter)));
@@ -155,11 +156,16 @@ function gambar(){
   if(aktif==='Hari Ini')return overview(m);
   m.append(el('h2',pilih?aktif+' / '+pilih:aktif));
   if(aktif==='Kanban')return papan(m);
+  if(aktif==='Kelola Tugas'){const f=el('iframe');f.src='kanban.html';f.title='Kelola tugas: detail, langkah, rutinitas, grafik, ekspor';m.append(f);return}
   if(aktif==='Settings'){const d=panel(m,'Akun'),k=el('button','Keluar akun');k.onclick=()=>cloud.keluar();d.append(el('p','Tugas tersinkron. Catatan dan daftar PARA masih tersimpan di perangkat ini.'),k);return}
   if(PARA.includes(aktif)&&!pilih){
     const d=panel(m);wadah(aktif).forEach(n=>{const x=D.filter(y=>y.para===aktif+'/'+n&&!y.arsip),b=el('button',n+' · '+x.length+' item');b.style.cssText='display:block;width:100%;text-align:left;margin-bottom:8px';b.onclick=()=>{pilih=n;gambar()};d.append(b)});
     const f=el('form'),i=el('input');i.placeholder='Nama baru';i.required=true;i.setAttribute('aria-label','Nama baru');f.append(i,el('button','Tambah'));
     f.onsubmit=e=>{e.preventDefault();const n=i.value.trim();if(n&&!W[aktif].includes(n)){W[aktif].push(n);simpanW()}gambar()};d.append(f);return;
+  }
+  if(pilih&&(aktif==='Projects'||aktif==='Areas')){
+    filter=aktif+'/'+pilih;const t=D.filter(x=>x.k==='Tugas'&&x.para===filter),n=t.filter(x=>x.ok).length,p=el('progress');
+    p.value=t.length?n/t.length:0;m.append(el('small',n+' dari '+t.length+' tugas selesai'),p);papan(m);
   }
   const d=panel(m);
   daftar(d,D.filter(x=>aktif==='Inbox'?x.k!=='Tugas'&&!x.para&&!x.arsip:aktif==='Archives'?x.arsip:x.para===aktif+'/'+pilih&&!x.arsip),true);
@@ -187,7 +193,7 @@ const {initializeApp}=await import(V+'firebase-app.js');
 const A=await import(V+'firebase-auth.js'),F=await import(V+'firebase-firestore.js');
 const app=initializeApp({apiKey:'AIzaSyBMx-58WOcNUNNjvrXz2xhtsrM0-sBNolk',authDomain:'kanban-project-149f4.firebaseapp.com',projectId:'kanban-project-149f4',appId:'1:555247024979:web:53c1ac9d32b01f654fbfa6'});
 const auth=A.getAuth(app),db=F.getFirestore(app);
-let col,stop=[],set={statuses:[{n:'To Do',d:0},{n:'Done',d:1}],prios:['Tinggi','Sedang','Rendah']},mentah=[];
+let col,siap=false,tunda,stop=[],set={statuses:[{n:'To Do',d:0},{n:'Done',d:1}],prios:['Tinggi','Sedang','Rendah']},mentah=[];
 const iso=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const beres=n=>{const s=set.statuses.find(x=>x.n===n);return s?!!s.d:/done|selesai/i.test(n||'')};
 const gagal=()=>{$('status').textContent='Gagal menyimpan ke cloud.'};
@@ -197,7 +203,24 @@ function susun(){
   const t=mentah.map(([id,v])=>({id,k:'Tugas',t:v.judul||'Tanpa judul',ok:beres(v.status),p:v.prioritas===set.prios[0],w:+id.slice(1),para:v.para||'',arsip:!!v.arsip,asli:v})).sort((a,b)=>b.w-a.w);
   D=[...t,...D.filter(x=>x.k!=='Tugas')];gambar();
 }
+function kirim(){
+  if(!siap||!col)return;
+  F.setDoc(F.doc(col,'sb_data'),JSON.parse(JSON.stringify({D:D.filter(x=>x.k!=='Tugas'),W}))).catch(gagal);
+}
+function terima(v){
+  let lama=[];
+  if(!localStorage.getItem('sb_ok'))lama=D.filter(x=>x.k!=='Tugas');
+  if(v){
+    const ada=new Set((v.D||[]).map(x=>x.w+x.t)),baru=lama.filter(x=>!ada.has(x.w+x.t));
+    D=[...D.filter(x=>x.k==='Tugas'),...baru,...(v.D||[])];
+    for(const j in W)W[j]=localStorage.getItem('sb_ok')?(v.W?.[j]||[]):[...new Set([...(v.W?.[j]||[]),...W[j]])];
+  }
+  siap=true;const unggah=!v||lama.length;localStorage.setItem('sb_ok','1');
+  localStorage.setItem('otak',JSON.stringify(D.filter(x=>x.k!=='Tugas')));localStorage.setItem('para',JSON.stringify(W));
+  if(unggah)kirim();
+}
 window.cloud={
+  sinkron(){clearTimeout(tunda);tunda=setTimeout(()=>{tunda=0;kirim()},600)},
   tambah(judul,para=''){
     const id=Date.now()+Math.floor(Math.random()*1000),b=new Date();b.setDate(b.getDate()+1);
     F.setDoc(F.doc(col,'t'+id),{id,judul,jenis:'',status:set.statuses[0].n,prioritas:'',mulai:iso(),tenggat:/\bbesok\b/i.test(judul)?iso(b):'',selesai:'',ex:{},para}).catch(gagal);
@@ -218,11 +241,12 @@ window.cloud={
 };
 $('auth').onsubmit=e=>{e.preventDefault();$('am').textContent='';A.signInWithEmailAndPassword(auth,$('em').value.trim(),$('pw').value).catch(()=>{$('am').textContent='Gagal masuk. Cek email, sandi, dan koneksi.'})};
 A.onAuthStateChanged(auth,u=>{
-  stop.forEach(f=>f());stop=[];mentah=[];$('auth').hidden=!!u;
+  stop.forEach(f=>f());stop=[];mentah=[];siap=false;clearTimeout(tunda);$('auth').hidden=!!u;
   if(!u){D=D.filter(x=>x.k!=='Tugas');return gambar()}
   col=F.collection(db,'users',u.uid,'items');
   stop=[F.onSnapshot(col,s=>{
-    mentah=[];s.forEach(d=>{if(d.id==='settings')set={...set,...d.data()};else if(/^t\d+$/.test(d.id))mentah.push([d.id,d.data()])});susun();
+    mentah=[];let sb=null;s.forEach(d=>{if(d.id==='sb_data')sb=d.data();if(d.id==='settings')set={...set,...d.data()};else if(/^t\d+$/.test(d.id))mentah.push([d.id,d.data()])});
+    if(!s.metadata.fromCache&&!s.metadata.hasPendingWrites&&!tunda)terima(sb);susun();
   },()=>{$('status').textContent='Tidak bisa membaca data kanban.'})];
 });
 </script>
