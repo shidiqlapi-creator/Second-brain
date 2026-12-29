@@ -45,7 +45,7 @@ main{margin-left:230px;padding:14px 18px 24px;min-width:0}
 .th{width:64px;height:40px;border-radius:6px;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#7f9cc4,#d9e2ef)}
 dialog{background:var(--k);color:var(--t);border:1px solid var(--g);border-radius:14px;width:min(390px,92vw)}dialog::backdrop{background:#0008}dialog label{display:block;margin-bottom:9px}dialog label>*{display:block;width:100%}
 .menu{display:none}
-.pwrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.pc{cursor:pointer}.pc.sel{border-color:#1d5fd1;box-shadow:0 0 0 1px #1d5fd1}
+.pwrap{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:14px;align-items:start}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.pc{cursor:pointer}.pc.sel{border-color:#1d5fd1;box-shadow:0 0 0 1px #1d5fd1}
 .donut{width:120px;height:120px;border-radius:50%;display:grid;place-items:center}.donut span{background:var(--k);width:84px;height:84px;border-radius:50%;display:grid;place-content:center;text-align:center}
 .ms{display:flex;gap:8px;margin:8px 0;align-items:center}.ms input[type=checkbox]{flex:none;width:auto}
 @media(max-width:1100px){.pwrap{grid-template-columns:1fr}}
@@ -98,6 +98,7 @@ const know=()=>K.filter(x=>!x.arsip&&(hit(x.t)||hit(x.tag)||hit(x.para)));
 const head=(i,t,link,v)=>`<div class="head"><h2>${i} ${t}</h2><button class="add" style="width:auto" data-a="go" data-v="${v}">${link} →</button></div>`;
 const HILL=`<svg viewBox="0 0 600 150" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><path d="M0 150L150 95L220 110L350 15L385 28L470 90L530 70L600 100V150Z" fill="#53698f"/><path d="M350 15L385 28L410 47L385 43L372 58L355 40L325 45L310 46Z" fill="#fff"/><path d="M0 150L90 118L190 135L300 108L420 132L520 112L600 128V150Z" fill="#24395c"/></svg>`;
 let pf='All',pq='',psort='due',pview='grid',psel='';
+let aq='',asel='',aview='grid';
 const demoMeta=[['CAPA Improvement & Effectiveness','Enhance CAPA process and effectiveness across departments.',30,'Quality Assurance','QA',3],['Aseptic Behavior Refreshment','Training refreshment for aseptic behavior in Grade A/B area.',20,'Training','Training',2],['Dashboard Development (v1.0)','Develop Second Brain dashboard with Kanban and PARA.',25,'Career','IT',2],['GMP Knowledge Base','Build a GMP knowledge library for the QA team.',45,'Quality Assurance','Knowledge',1]];
 W.Projects=demoMeta.map(a=>a[0]);
 W.meta=Object.fromEntries(demoMeta.map(a=>[a[0],{desc:a[1],due:day(a[2]),area:a[3],tag:a[4],owner:'Shidiq',status:'Active',ms:['Review current process','Define improvement plan','Implement improvement','Evaluate effectiveness'].map((t,i)=>({t,d:day(i*10-15),done:i<a[5]}))}]));
@@ -108,11 +109,47 @@ function info(n){
   const [label,c]=m.status==='Completed'?['Completed','#1d5fd1']:m.status==='On Hold'?['On Hold','#77839a']:m.due&&m.due<iso()?['At Risk','#d93a3a']:pct?['In Progress','#e07b16']:['Active','#15945a'];
   return {n,m,t,ms,pct,label,c,group:m.status==='Completed'||m.status==='On Hold'?m.status:'Active'};
 }
+function areaInfo(n){
+  const pList=all('Projects').map(info).filter(p=>p.m.area===n);
+  const pNames=new Set(pList.map(p=>'Projects/'+p.n));
+  const tDirect=tasks().filter(x=>x.v.para==='Areas/'+n);
+  const tViaProj=tasks().filter(x=>pNames.has(x.v.para));
+  const allTasks=[...new Map([...tDirect,...tViaProj].map(x=>[x.id,x])).values()];
+  const kList=K.filter(x=>!x.arsip&&(x.para==='Areas/'+n||pNames.has(x.para)));
+  const ok=allTasks.filter(done).length;
+  const pct=allTasks.length?Math.round(ok/allTasks.length*100):pList.length?Math.round(pList.reduce((a,b)=>a+b.pct,0)/pList.length):0;
+  const c=pList.length?'#1d5fd1':'#15945a';
+  return {n,pList,tList:allTasks,tDirect,kList,pct,c};
+}
 const bar=p=>`<div style="display:flex;gap:10px;align-items:center"><div class="bar" style="flex:1;margin:0;background:var(--g)"><i style="width:${p.pct}%;background:${p.c}"></i></div><b>${p.pct}%</b></div>`;
 const badge=p=>`<span class="tag" style="background:${p.c}22;color:${p.c}">● ${p.label}</span>`;
 function cards(){
-  const l=all('Projects').map(info).filter(p=>(pf==='All'||p.group===pf)&&(p.n+' '+(p.m.desc||'')).toLowerCase().includes(pq||q)).sort((a,b)=>psort==='name'?a.n.localeCompare(b.n):psort==='progress'?b.pct-a.pct:(a.m.due||'9').localeCompare(b.m.due||'9'));
-  return l.map(p=>`<div class="card pc ${p.n===psel?'sel':''}" tabindex="0" data-a="sel" data-v="${esc(p.n)}"><div class="head"><h2 style="font-size:15px">📁 ${esc(p.n)}</h2>${badge(p)}<button type="button" class="danger" data-a="del-proj" data-v="${esc(p.n)}" aria-label="Delete project">🗑</button></div><p style="min-height:38px;margin:0 0 10px">${esc(p.m.desc||'No description yet.')}</p>${bar(p)}<p style="margin:10px 0 0"><small>📅 Due: ${fmt(p.m.due)}</small> ${p.m.tag?`<span class="tag">${esc(p.m.tag)}</span>`:''}</p></div>`).join('')||'<p>No projects here. Use “New Project”.</p>';
+  const l=all('Projects').map(info).filter(p=>(pf==='All'||p.group===pf)&&(p.n+' '+(p.m.desc||'')+' '+(p.m.area||'')).toLowerCase().includes(pq||q)).sort((a,b)=>psort==='name'?a.n.localeCompare(b.n):psort==='progress'?b.pct-a.pct:(a.m.due||'9').localeCompare(b.m.due||'9'));
+  return l.map(p=>`<div class="card pc ${p.n===psel?'sel':''}" tabindex="0" data-a="sel" data-v="${esc(p.n)}"><div class="head"><h2 style="font-size:15px">📁 ${esc(p.n)}</h2>${badge(p)}<button type="button" class="danger" data-a="del-proj" data-v="${esc(p.n)}" aria-label="Delete project">🗑</button></div><p style="min-height:38px;margin:0 0 10px">${esc(p.m.desc||'No description yet.')}</p>${bar(p)}<p style="margin:10px 0 0"><small>📅 Due: ${fmt(p.m.due)}</small> ${p.m.area?`<span class="tag">◈ ${esc(p.m.area)}</span>`:''}${p.m.tag?`<span class="tag">${esc(p.m.tag)}</span>`:''}</p></div>`).join('')||'<p>No projects here. Use “New Project”.</p>';
+}
+function areaCards(){
+  const l=all('Areas').map(areaInfo).filter(a=>a.n.toLowerCase().includes(aq||q));
+  return l.map(a=>`<div class="card pc ${a.n===asel?'sel':''}" tabindex="0" data-a="asel" data-v="${esc(a.n)}"><div class="head"><h2 style="font-size:15px">◈ ${esc(a.n)}</h2><span class="tag">${a.pList.length} proj</span><button type="button" class="danger" data-a="del-para" data-j="Areas" data-v="${esc(a.n)}" aria-label="Delete area">🗑</button></div><p style="margin:0 0 10px"><small>☑️ ${a.tList.length} tasks &nbsp; 📖 ${a.kList.length} notes</small></p>${bar(a)}</div>`).join('')||'<p>No areas here. Use “New Area”.</p>';
+}
+function areasPage(){
+  const l=all('Areas').map(areaInfo);
+  if(!l.some(a=>a.n===asel))asel=l[0]?.n||'';
+  const cur=asel&&areaInfo(asel);
+  const totProj=all('Projects').map(info).filter(p=>p.m.area&&all('Areas').includes(p.m.area)).length;
+  const totTask=l.reduce((s,a)=>s+a.tDirect.length,0);
+  const totKnow=K.filter(x=>!x.arsip&&x.para?.startsWith('Areas/')).length;
+  return `<div class="hero">${HILL}<div><h1>Areas</h1>Manage your ongoing responsibilities, linked projects, and tasks.</div></div>
+  <div class="stats">${[['◈',l.length,'Total Areas','#1d5fd1'],['📁',totProj,'Linked Projects','#15945a'],['☑️',totTask,'Direct Tasks','#e07b16'],['📖',totKnow,'Area Notes','#6b46c1']].map(([i,n,t,c])=>`<div class="card stat"><div class="ic" style="background:${c}22">${i}</div><div><b>${n}</b>${t}</div></div>`).join('')}</div>
+  <div class="head" style="margin-top:14px"><h2 style="font-size:16px">All Areas</h2><input id="aq" placeholder="Search areas..." aria-label="Search areas" value="${esc(aq)}"><button data-a="aview" aria-label="Grid or list">${aview==='grid'?'☰':'▦'}</button><button class="navy" data-a="add">＋ New Area</button></div>
+  <div class="pwrap"><div id="al" class="${aview}">${areaCards()}</div>
+  ${cur?`<div class="card"><div class="head"><h2 style="font-size:16px">◈ ${esc(cur.n)}</h2></div><b>Overall Progress</b>${bar(cur)}
+  <p style="margin-bottom:4px"><b>📁 Related Projects (${cur.pList.length})</b></p>
+  ${cur.pList.length?cur.pList.map(p=>`<div class="row" data-a="open-proj" data-v="${esc(p.n)}"><div>${badge(p)}</div><div><b>${esc(p.n)}</b><br><small>${p.pct}% · Due ${fmt(p.m.due)}</small></div></div>`).join(''):'<p><small>No projects linked to this area.</small></p>'}
+  <p style="margin-bottom:4px"><b>☑️ Related Tasks (${cur.tList.length})</b></p>
+  ${cur.tList.length?cur.tList.slice(0,6).map(x=>`<div class="row" data-a="edit" data-v="${x.id}"><div>${done(x)?'✅':'•'}</div><div>${esc(x.v.judul)}<br><small>${esc(x.v.status)}${x.v.para?.startsWith('Projects/')?' · '+esc(x.v.para.slice(9)):''}</small></div></div>`).join(''):'<p><small>No tasks linked yet.</small></p>'}
+  <p style="margin-bottom:4px"><b>📖 Knowledge (${cur.kList.length})</b></p>
+  ${cur.kList.length?cur.kList.slice(0,4).map(x=>`<div class="row" data-a="note" data-v="${K.indexOf(x)}"><div>📘</div><div>${esc(x.t)}</div></div>`).join(''):'<p><small>No notes linked yet.</small></p>'}
+  <p><button data-a="pj" data-v="${esc('Areas/'+cur.n)}">View tasks →</button> <button type="button" class="danger" data-a="del-para" data-j="Areas" data-v="${esc(cur.n)}">Delete Area</button></p></div>`:''}</div>`;
 }
 function projects(){
   const l=all('Projects').map(info),g=n=>l.filter(p=>p.group===n),month=l.filter(p=>p.m.due?.startsWith(iso().slice(0,7))&&p.group!=='Completed');
@@ -126,11 +163,12 @@ function projects(){
   <div class="head" style="margin-top:14px">${['All','Active','On Hold','Completed'].map(f=>`<button class="${pf===f?'navy':''}" data-a="pf" data-v="${f}">${f}</button>`).join('')}<input id="pq" placeholder="Search projects..." aria-label="Search projects" value="${esc(pq)}" style="margin-left:auto"><button data-a="view" aria-label="Grid or list">${pview==='grid'?'☰':'▦'}</button><select id="psort" aria-label="Sort">${[['due','Sort by: Due Date'],['name','Sort by: Name'],['progress','Sort by: Progress']].map(([v,t])=>`<option value="${v}" ${v===psort?'selected':''}>${t}</option>`).join('')}</select><button class="navy" data-a="proj">＋ New Project</button></div>
   <div class="pwrap"><div><div id="pl" class="${pview}">${cards()}</div>
   <div class="card"><div class="head"><h2>📊 Project Overview</h2></div><div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center"><div class="donut" style="background:conic-gradient(${l.length?donut:'var(--g) 0 100%'})"><span><b>${l.length}</b><br>Total</span></div><div>${kinds.map(([t,c,n])=>`<div><i class="dot" style="background:${c}"></i> ${t} <b>${n}</b></div>`).join('')}</div><div style="flex:1;min-width:200px"><small>Project tasks completed, last 4 weeks</small><svg viewBox="0 0 300 100" style="width:100%" role="img" aria-label="Completion trend"><path d="M0 0H300M0 50H300M0 100H300" stroke="var(--g)"/><polyline fill="none" stroke="#1d5fd1" stroke-width="2" points="${pts.map((v,i)=>i*100+','+(98-v*.96)).join(' ')}"/></svg></div></div></div></div>
-  ${p?`<div class="card"><div class="head"><h2 style="font-size:16px">${esc(p.n)}</h2>${badge(p)}</div><p>${esc(p.m.desc||'')}</p><b>Progress</b>${bar(p)}<p>📅 <small>Due Date</small><br>${fmt(p.m.due)}</p><p>👤 <small>Project Owner</small><br>${esc(p.m.owner||'Shidiq')}</p><p>🏷 <small>Related Area</small><br>${esc(p.m.area||'—')}</p><b>Milestones</b>${p.ms.map((s,i)=>`<div class="ms"><label style="display:flex;gap:8px;flex:1;margin:0;align-items:center"><input type="checkbox" data-ms="${i}" ${s.done?'checked':''}><span style="${s.done?'text-decoration:line-through':''}">${esc(s.t)}<br><small>${s.d?'Target: '+fmt(s.d):''}</small></span></label><button type="button" class="danger" data-a="del-ms" data-v="${i}" aria-label="Delete milestone">✕</button></div>`).join('')||'<p><small>No milestones yet.</small></p>'}<b>Recent Activity</b>${p.t.slice(0,4).map(x=>`<div class="row" data-a="edit" data-v="${x.id}"><div>${done(x)?'✅':'•'}</div><div>${esc(x.v.judul)}<br><small>${esc(x.v.status)}</small></div></div>`).join('')||'<p><small>No tasks linked yet.</small></p>'}<p><button data-a="pj" data-v="${esc('Projects/'+p.n)}">View tasks →</button> <button data-a="proj" data-v="${esc(p.n)}">Edit</button> <button type="button" class="danger" data-a="del-proj" data-v="${esc(p.n)}">Delete</button></p></div>`:''}</div>`;
+  ${p?`<div class="card"><div class="head"><h2 style="font-size:16px">${esc(p.n)}</h2>${badge(p)}</div><p>${esc(p.m.desc||'')}</p><b>Progress</b>${bar(p)}<p>📅 <small>Due Date</small><br>${fmt(p.m.due)}</p><p>👤 <small>Project Owner</small><br>${esc(p.m.owner||'Shidiq')}</p><p>🏷 <small>Related Area</small><br>${p.m.area?`<button type="button" data-a="open-area" data-v="${esc(p.m.area)}" style="padding:3px 9px;font-size:12px">◈ ${esc(p.m.area)} →</button>`:'—'}</p><b>Milestones</b>${p.ms.map((s,i)=>`<div class="ms"><label style="display:flex;gap:8px;flex:1;margin:0;align-items:center"><input type="checkbox" data-ms="${i}" ${s.done?'checked':''}><span style="${s.done?'text-decoration:line-through':''}">${esc(s.t)}<br><small>${s.d?'Target: '+fmt(s.d):''}</small></span></label><button type="button" class="danger" data-a="del-ms" data-v="${i}" aria-label="Delete milestone">✕</button></div>`).join('')||'<p><small>No milestones yet.</small></p>'}<b>Recent Activity</b>${p.t.slice(0,4).map(x=>`<div class="row" data-a="edit" data-v="${x.id}"><div>${done(x)?'✅':'•'}</div><div>${esc(x.v.judul)}<br><small>${esc(x.v.status)}</small></div></div>`).join('')||'<p><small>No tasks linked yet.</small></p>'}<p><button data-a="pj" data-v="${esc('Projects/'+p.n)}">View tasks →</button> <button data-a="proj" data-v="${esc(p.n)}">Edit</button> <button type="button" class="danger" data-a="del-proj" data-v="${esc(p.n)}">Delete</button></p></div>`:''}</div>`;
 }
 function projForm(n){
   const m=n?meta(n):{status:'Active',owner:'Shidiq'};
-  $('dlg').innerHTML=`<form id="pform" data-n="${esc(n||'')}"><h2>${n?'Edit project':'New project'}</h2><label>Name<input name="nama" required value="${esc(n)}" ${n?'readonly':''}></label><label>Description<input name="desc" value="${esc(m.desc)}"></label><label>Due date<input type="date" name="due" value="${esc(m.due)}"></label><label>Project Owner<input name="owner" value="${esc(m.owner||'Shidiq')}"></label><label>Area<input name="area" value="${esc(m.area)}"></label><label>Label<input name="tag" value="${esc(m.tag)}"></label><label>Status<select name="status">${['Active','On Hold','Completed'].map(s=>`<option ${s===m.status?'selected':''}>${s}</option>`).join('')}</select></label><label>Milestones, one per line (title | 2027-01-31)<textarea name="ms" rows="4">${esc((m.ms||[]).map(x=>x.t+(x.d?' | '+x.d:'')).join('\n'))}</textarea></label><button class="navy">Save</button> <button type="button" data-a="close">Cancel</button> ${n?`<button type="button" class="danger" data-a="del-proj" data-v="${esc(n)}">Delete</button>`:''}</form>`;
+  const areas=all('Areas');
+  $('dlg').innerHTML=`<form id="pform" data-n="${esc(n||'')}"><h2>${n?'Edit project':'New project'}</h2><label>Name<input name="nama" required value="${esc(n)}" ${n?'readonly':''}></label><label>Description<input name="desc" value="${esc(m.desc)}"></label><label>Due date<input type="date" name="due" value="${esc(m.due)}"></label><label>Project Owner<input name="owner" value="${esc(m.owner||'Shidiq')}"></label><label>Related Area<select name="area"><option value="">— None —</option>${areas.map(a=>`<option value="${esc(a)}" ${a===m.area?'selected':''}>${esc(a)}</option>`).join('')}</select></label><label>Label<input name="tag" value="${esc(m.tag)}"></label><label>Status<select name="status">${['Active','On Hold','Completed'].map(s=>`<option ${s===m.status?'selected':''}>${s}</option>`).join('')}</select></label><label>Milestones, one per line (title | 2027-01-31)<textarea name="ms" rows="4">${esc((m.ms||[]).map(x=>x.t+(x.d?' | '+x.d:'')).join('\n'))}</textarea></label><button class="navy">Save</button> <button type="button" data-a="close">Cancel</button> ${n?`<button type="button" class="danger" data-a="del-proj" data-v="${esc(n)}">Delete</button>`:''}</form>`;
   $('dlg').showModal();
 }
 function projSave(f,d){
@@ -152,6 +190,8 @@ function delParaItem(j,n){
   if(!PARA.includes(j)||!n)return;
   W[j]=(W[j]||[]).filter(x=>x!==n);
   if(j==='Projects'&&W.meta){const c={...W.meta};delete c[n];W.meta=c}
+  if(j==='Areas'&&W.meta){Object.keys(W.meta).forEach(k=>{if(W.meta[k]?.area===n)W.meta[k].area=''})}
+  if(j==='Areas'&&asel===n)asel=W.Areas[0]||'';
   if(fpj===j+'/'+n)fpj='';
   window.fb?.notes();
 }
@@ -165,6 +205,7 @@ function render(){
   else if(page==='Review')h=`<div class="card"><h2>Weekly review: overdue</h2>${over().map(x=>`<div class="row" data-a="edit" data-v="${x.id}"><div>⚠️</div><div>${esc(x.v.judul)}</div><small>${fmt(x.v.tenggat)}</small></div>`).join('')||'<p>No overdue tasks.</p>'}</div>`;
   else if(page==='Settings')h=window.fb?.user?'<div class="card"><h2>Account</h2><p>Connected to your data.</p><button data-a="out">Sign out</button></div>':'<form class="card" id="login" style="max-width:360px"><h2>Sign in (kanban account)</h2><p><input id="em" type="email" placeholder="Email" required></p><p><input id="pw" type="password" placeholder="Password" required></p><button class="navy">Sign in</button> <small id="msg"></small></form>';
   else if(page==='Projects')h=projects();
+  else if(page==='Areas')h=areasPage();
   else if(page==='Completed')h=`<div class="card"><h2>Completed tasks (${T.filter(done).length})</h2><div class="list" style="max-height:65vh">${T.filter(x=>done(x)&&hit(x.v.judul||'')).sort((a,b)=>(b.v.selesai||'').localeCompare(a.v.selesai||'')).map(x=>`<div class="row" data-a="edit" data-v="${x.id}"><div>✅</div><div>${esc(x.v.judul)}</div><small>${fmt(x.v.selesai||x.v.tenggat)}</small></div>`).join('')}</div></div>`;
   else if(PARA.includes(page))h=`<div class="card"><div class="head"><h2>${page}</h2><button class="navy" data-a="add">＋ Add</button></div>${all(page).map(n=>{const p=page+'/'+n;return `<div class="row" data-a="pj" data-v="${esc(p)}"><div>📁</div><div>${esc(n)}</div><small>${tasks().filter(x=>x.v.para===p).length} tasks</small><button type="button" class="danger" data-a="del-para" data-j="${page}" data-v="${esc(n)}" aria-label="Delete item">🗑</button></div>`+notes(K.filter(x=>x.para===p&&!x.arsip)).replace('<p><small>Nothing here yet.</small></p>','')}).join('')}</div>`;
   else h=`<div class="card"><div class="head"><h2>${page}</h2><button class="navy" data-a="note">＋ New note</button></div>${page==='Archives'?T.filter(x=>diarsip(x)&&hit(x.v.judul||'')).slice(0,300).map(x=>`<div class="row" data-a="edit" data-v="${x.id}"><div>🗄</div><div>${esc(x.v.judul)}</div></div>`).join('')+notes(K.filter(x=>x.arsip)):notes(know())}</div>`;
@@ -230,10 +271,14 @@ document.addEventListener('click',e=>{
   if(a==='go'||a==='bell'){page=a==='bell'?'Review':v;fpj='';$('side').classList.remove('open');render();scrollTo(0,0)}
   if(a==='pj'){fpj=v;page='My Tasks';render()}
   if(a==='sel'){psel=v;render()}
+  if(a==='asel'){asel=v;render()}
+  if(a==='open-proj'){psel=v;page='Projects';render();scrollTo(0,0)}
+  if(a==='open-area'){asel=v;page='Areas';render();scrollTo(0,0)}
   if(a==='pf'){pf=v;render()}
   if(a==='view'){pview=pview==='grid'?'list':'grid';render()}
+  if(a==='aview'){aview=aview==='grid'?'list':'grid';render()}
   if(a==='proj')projForm(v);
-  if(a==='del-proj'){if(!confirmTwice(b))return;delProj(v);if($('dlg').open)$('dlg').close();render()}
+  if(a==='del-proj'){e.stopPropagation();if(!confirmTwice(b))return;delProj(v);if($('dlg').open)$('dlg').close();render()}
   if(a==='del-ms'){if(!confirmTwice(b,'✕?'))return;const ms=meta(psel).ms;if(ms){ms.splice(+v,1);window.fb?.notes()}render()}
   if(a==='del-para'){e.stopPropagation();if(!confirmTwice(b))return;delParaItem(b.dataset.j,v);render()}
   if(a==='due'){fdue=!fdue;render()}
@@ -256,7 +301,7 @@ document.addEventListener('submit',e=>{
   if(f.id==='qf'){const v=petakan(d.qa||$('qa').value);tab=v.status;if(save(null,v))$('pv').textContent='Tersimpan: '+ringkas(v);return}
   if(f.id==='pform')projSave(f,d);
   if(f.id==='nf'){const n={...(edit||{id:'k'+Date.now(),k:'Catatan',w:Date.now()}),...d,arsip:!!d.arsip};if(edit)K[K.indexOf(edit)]=n;else K.unshift(n);window.fb?.notes()}
-  if(f.id==='af'){const nm=d.n.trim();if(nm&&!(W[page]||[]).includes(nm)){W[page]=[...(W[page]||[]),nm];window.fb?.notes()}}
+  if(f.id==='af'){const nm=d.n.trim();if(nm&&!(W[page]||[]).includes(nm)){W[page]=[...(W[page]||[]),nm];if(page==='Areas')asel=nm;window.fb?.notes()}}
   $('dlg').close();render();
 });
 document.addEventListener('change',e=>{if(e.target.id==='batas'){batas=+e.target.value;try{localStorage.setItem('batas',batas)}catch(x){}render()}if(e.target.id==='psort'){psort=e.target.value;render()}if(e.target.dataset?.ms!==undefined){meta(psel).ms[+e.target.dataset.ms].done=e.target.checked;window.fb?.notes();render()}if(e.target.id==='fpr'){fpr=e.target.value;render()}if(e.target.id==='fpj'){fpj=e.target.value;render()}});
@@ -265,6 +310,7 @@ document.addEventListener('dragover',e=>{if(e.target.closest?.('.col'))e.prevent
 document.addEventListener('drop',e=>{const c=e.target.closest?.('.col'),x=T.find(x=>x.id===e.dataTransfer.getData('text'));if(c&&x){e.preventDefault();if(x.v.status!==c.dataset.s)save(x,{status:c.dataset.s})}});
 document.addEventListener('input',e=>{if(e.target.id==='qa')$('pv').textContent=e.target.value?'Akan disimpan: '+ringkas(petakan(e.target.value)):''});
 document.addEventListener('input',e=>{if(e.target.id==='pq'){pq=e.target.value.toLowerCase();$('pl').innerHTML=cards()}});
+document.addEventListener('input',e=>{if(e.target.id==='aq'){aq=e.target.value.toLowerCase();$('al').innerHTML=areaCards()}});
 $('q').oninput=e=>{q=e.target.value.toLowerCase();render()};
 render();
 </script>
