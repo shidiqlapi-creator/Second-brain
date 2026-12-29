@@ -72,6 +72,7 @@ const fmtFull=s=>s?new Date(s+'T00:00').toLocaleDateString('en-US',{weekday:'lon
 const PARA=['Projects','Areas','Resources'],COL=['#77839a','#1d5fd1','#e07b16','#6b46c1','#15945a'];
 let ST=['Backlog','To Do','In Progress','Review','Done'].map((n,i)=>({n,d:i===4})),PR=['High','Medium','Low'];
 let page='Dashboard',q='',fpr='',fdue=false,fpj='',edit=null,csel=iso();
+let uname='';try{uname=localStorage.getItem('uname')||''}catch(e){}
 let W={Projects:['Dashboard v1.0','CAPA Follow-up','Training Program','EM Monitoring'],Areas:['Quality Assurance','Production','Training','Career','Finance','Health'],Resources:['GMP','Templates','AI Tools'],meta:{}};
 const demo=[['Review SOP CAPA (Sampling)',0,1,4],['Research AI Tools for QA',0,2,7],['Update EM Monitoring Plan',0,1,10],['Finalize RCA Report (Cefim J7085)',1,0,-1],['Prepare Training Material Aseptic Behavior',1,1,3],['Check CAPA Effectiveness (QA)',1,1,10],['Prepare audit checklist',1,2,5],['Develop Dashboard v1.0',2,0,-2],['Evaluate EM Trend (LAF)',2,1,-3],['Update SOP Deviation Handling',2,2,5],['CAPA Closure Review (BD-2026-045)',3,1,2],['Training Effectiveness Report',3,2,4],['Update Risk Assessment (Sterile Area)',4,1,0],['Generate Summary CAPA',4,1,0],['Backup Dashboard Data',4,2,-1]];
 let T=demo.map((a,i)=>({id:'d'+i,w:Date.now()-i*432e5,v:{judul:a[0],status:ST[a[1]].n,prioritas:PR[a[2]],tenggat:day(a[3])}}));
@@ -84,6 +85,10 @@ const hit=s=>String(s||'').toLowerCase().includes(q);
 const all=j=>[...new Set([...(W[j]||[]),...[...T.map(x=>x.v.para),...K.map(x=>x.para)].filter(p=>p?.startsWith(j+'/')).map(p=>p.slice(j.length+1))])];
 const count=n=>n==='Archives'?T.filter(diarsip).length+K.filter(x=>x.arsip).length:all(n).length;
 function userName(){
+  if(uname.trim()){
+    const first=uname.trim().split(/\s+/)[0];
+    return first.charAt(0).toUpperCase()+first.slice(1);
+  }
   const u=window.fb?.user;
   if(!u)return 'there';
   const raw=(u.displayName||u.email?.split('@')[0]||'User').replace(/[._-]+/g,' ').trim();
@@ -91,9 +96,8 @@ function userName(){
   return first.charAt(0).toUpperCase()+first.slice(1);
 }
 function userInitials(){
-  const u=window.fb?.user;
-  if(!u)return 'SB';
-  const raw=(u.displayName||u.email?.split('@')[0]||'U').replace(/[._-]+/g,' ').trim();
+  const src=uname.trim()||(window.fb?.user?.displayName||window.fb?.user?.email?.split('@')[0]||'SB');
+  const raw=src.replace(/[._-]+/g,' ').trim();
   const parts=raw.split(/\s+/).filter(Boolean);
   return (parts.length>1?parts[0][0]+parts[parts.length-1][0]:raw.slice(0,2)).toUpperCase();
 }
@@ -280,7 +284,7 @@ function render(){
   else if(page==='Knowledge')h=knowledgePage();
   else if(page==='Archives')h=archivesPage();
   else if(page==='Completed')h=`<div class="card"><h2>Completed tasks (${T.filter(done).length})</h2><div class="list" style="max-height:65vh">${T.filter(x=>done(x)&&hit(x.v.judul||'')).sort((a,b)=>(b.v.selesai||'').localeCompare(a.v.selesai||'')).map(x=>`<div class="row" data-a="edit" data-v="${x.id}"><div>✅</div><div>${esc(x.v.judul)}</div><small>${fmt(x.v.selesai||x.v.tenggat)}</small></div>`).join('')}</div></div>`;
-  if(page==='Settings')h+=`<div class="card" style="max-width:360px"><label>Auto-archive Done tasks after <select id="batas">${[[7,'7 days'],[14,'14 days'],[30,'30 days'],[90,'90 days'],[0,'Never']].map(([n,l])=>`<option value="${n}" ${n===batas?'selected':''}>${l}</option>`).join('')}</select></label></div>`;
+  if(page==='Settings')h+=`<div class="card" style="max-width:360px"><label>Display Name <small>(synced to cloud if signed in)</small><input id="uname" placeholder="Leave blank to use account" value="${esc(uname)}"></label><button type="button" class="navy" data-a="savename" style="margin-bottom:12px">Save Name</button> <small id="nmsg"></small><hr style="border:0;border-top:1px solid var(--g);margin:10px 0"><label>Auto-archive Done tasks after <select id="batas">${[[7,'7 days'],[14,'14 days'],[30,'30 days'],[90,'90 days'],[0,'Never']].map(([n,l])=>`<option value="${n}" ${n===batas?'selected':''}>${l}</option>`).join('')}</select></label></div>`;
   $('view').innerHTML=h;
 }
 const BLN=['jan','feb','mar','apr','mei','jun','jul','agu','sep','okt','nov','des'],HR=['minggu','senin','selasa','rabu','kamis','jumat','sabtu'];
@@ -365,6 +369,13 @@ document.addEventListener('click',e=>{
   if(a==='del'){if(!confirmTwice(b))return;if(window.fb?.user)fb.del(edit);else T.splice(T.indexOf(edit),1);$('dlg').close();render()}
   if(a==='theme'){const r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=d?'light':'dark'}
   if(a==='out')fb.out();
+  if(a==='savename'){
+    uname=($('uname').value||'').trim();
+    try{localStorage.setItem('uname',uname)}catch(x){}
+    $('av').textContent=userInitials();
+    if(window.fb?.user)fb.saveName(uname);
+    const m=$('nmsg');if(m)m.textContent=window.fb?.user?'Saved to cloud!':'Saved locally (demo).';
+  }
   if(a==='add'){$('dlg').innerHTML=`<form id="af"><label>New name in ${page}<input name="n" required></label><button class="navy">Add</button> <button type="button" data-a="close">Cancel</button></form>`;$('dlg').showModal()}
   if(a==='note'){e.stopPropagation();const n=v===undefined?null:K[+v];edit=n;$('dlg').innerHTML=`<form id="nf"><label>Note<textarea name="t" rows="4" required>${esc(n?.t)}</textarea></label><label>Tag<input name="tag" value="${esc(n?.tag)}"></label><label>PARA<select name="para">${['',...PARA.flatMap(j=>all(j).map(x=>j+'/'+x))].map(o=>`<option value="${esc(o)}" ${o===n?.para?'selected':''}>${esc(o||'—')}</option>`).join('')}</select></label><label><span><input type="checkbox" name="arsip" ${n?.arsip?'checked':''} style="width:auto"> Archived</span></label><button class="navy">Save</button> <button type="button" data-a="close">Cancel</button> ${n?`<button type="button" class="danger" data-a="del-note" data-v="${K.indexOf(n)}">Delete</button>`:''}</form>`;$('dlg').showModal()}
   if(a==='del-note'){e.stopPropagation();if(!confirmTwice(b))return;const idx=+v;if(idx>=0)K.splice(idx,1);window.fb?.notes();if($('dlg').open)$('dlg').close();render()}
@@ -406,14 +417,15 @@ window.fb={user:null,
     else{const id=Date.now();F.setDoc(F.doc(col,'t'+id),{id,jenis:'',desk:'',mulai:iso(),selesai:'',ex:{},...p}).catch(fail)}
   },
   del(x){F.deleteDoc(F.doc(col,x.id)).catch(fail)},
-  notes(){if(ready)F.setDoc(F.doc(col,'sb_data'),JSON.parse(JSON.stringify({D:K,W}))).catch(fail)}
+  notes(){if(ready)F.setDoc(F.doc(col,'sb_data'),JSON.parse(JSON.stringify({D:K,W}))).catch(fail)},
+  saveName(n){if(ready)F.setDoc(F.doc(col,'settings'),{uname:n},{merge:true}).catch(fail)}
 };
 A.onAuthStateChanged(auth,u=>{
   stop?.();ready=false;fb.user=u;if(!u)return render();
   T=[];K=[];W={Projects:[],Areas:[],Resources:[],meta:{}};col=F.collection(db,'users',u.uid,'items');
   stop=F.onSnapshot(col,s=>{
     const t=[];let sb=null;
-    s.forEach(d=>{const v=d.data();if(d.id==='settings'){if(v.statuses)ST=v.statuses;if(v.prios)PR=v.prios}else if(d.id==='sb_data')sb=v;else if(/^t\d+$/.test(d.id))t.push({id:d.id,w:+d.id.slice(1),v})});
+    s.forEach(d=>{const v=d.data();if(d.id==='settings'){if(v.statuses)ST=v.statuses;if(v.prios)PR=v.prios;if(v.uname!==undefined){uname=v.uname;try{localStorage.setItem('uname',uname)}catch(e){}}}else if(d.id==='sb_data')sb=v;else if(/^t\d+$/.test(d.id))t.push({id:d.id,w:+d.id.slice(1),v})});
     T=t.sort((a,b)=>b.w-a.w);
     if(!s.metadata.fromCache){if(sb){K=sb.D||[];W={...W,...sb.W}}ready=true}
     render();
