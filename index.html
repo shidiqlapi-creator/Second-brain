@@ -44,6 +44,10 @@ main{margin-left:230px;padding:14px 18px 24px;min-width:0}
 .th{width:64px;height:40px;border-radius:6px;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#7f9cc4,#d9e2ef)}
 dialog{background:var(--k);color:var(--t);border:1px solid var(--g);border-radius:14px;width:min(380px,92vw)}dialog::backdrop{background:#0008}dialog label{display:block;margin-bottom:9px}dialog label>*{display:block;width:100%}
 .menu{display:none}
+.pwrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.pc{cursor:pointer}.pc.sel{border-color:#1d5fd1;box-shadow:0 0 0 1px #1d5fd1}
+.donut{width:120px;height:120px;border-radius:50%;display:grid;place-items:center}.donut span{background:var(--k);width:84px;height:84px;border-radius:50%;display:grid;place-content:center;text-align:center}
+.ms{display:flex;gap:8px;margin:8px 0}.ms input{flex:none}
+@media(max-width:1100px){.pwrap{grid-template-columns:1fr}}
 .mini{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.mini .card{margin-top:8px;padding:8px 12px}.mini b{font-size:18px}.tabs{display:none}
 @media(max-width:1100px){.low{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){aside{display:none}aside.open{display:flex}main{margin:0;padding:12px}.menu{display:block;margin-right:auto}.hero svg{opacity:.45}.stat svg{display:none}.mini{grid-template-columns:1fr 1fr}.tabs{display:flex;gap:6px;overflow-x:auto;margin-top:10px}.tabs~.card .col{display:none}.tabs~.card .col.aktif{display:block}}
@@ -82,7 +86,7 @@ function board(){
   let l=tasks().filter(x=>hit(x.v.judul||'')&&(!fpr||x.v.prioritas===fpr)&&(!fpj||x.v.para===fpj));
   if(fdue)l.sort((a,b)=>(a.v.tenggat||'9').localeCompare(b.v.tenggat||'9'));
   const opt=(a,c,lbl)=>`<option value="">${lbl}</option>`+a.map(v=>`<option ${v===c?'selected':''}>${esc(v)}</option>`).join('');
-  return `<div class="card"><div class="head"><h2>☰ My Tasks</h2><select id="fpj" aria-label="Project">${opt(PARA.flatMap(j=>all(j).map(n=>j+'/'+n)),fpj,'All')}</select><select id="fpr" aria-label="Priority">${opt(PR,fpr,'Priority')}</select><button data-a="due">Due Date ${fdue?'↑':'⌄'}</button><button class="navy" data-a="new">＋ New Task</button></div><div class="board">${ST.map((s,i)=>{const a=l.filter(x=>x.v.status===s.n);return `<div class="col ${s.n===tab?'aktif':''}" style="--c:${COL[s.d?4:i%4]}" data-s="${esc(s.n)}"><h3>${esc(s.n)} <small>${a.length}</small></h3><div class="list">${a.slice(0,page==='Dashboard'?(s.d?3:4):200).map(x=>`<div class="task ${s.d?'done':''}" draggable="true" tabindex="0" data-a="edit" data-v="${x.id}">${s.d?'✅ ':''}${esc(x.v.judul)} <span style="float:right">⋮</span><br>${page==='My Tasks'&&x.v.desk?`<small style="display:block">${esc(x.v.desk)}</small>`:''}${x.v.jenis?`<span class="tag">${esc(x.v.jenis)}</span>`:''}${x.v.prioritas?`<span class="tag ${x.v.prioritas===PR[0]?'High':''}">${esc(x.v.prioritas)}</span>`:''}<small>📅 ${fmt(x.v.tenggat)}</small></div>`).join('')}</div>${s.d?'<button class="add" data-a="go" data-v="My Tasks">View all →</button>':`<button class="add" data-a="new" data-v="${esc(s.n)}">＋ Add Task</button>`}</div>`}).join('')}</div></div>`;
+  return `<div class="card"><div class="head"><h2>☰ My Tasks</h2><select id="fpj" aria-label="Project">${opt(PARA.flatMap(j=>all(j).map(n=>j+'/'+n)),fpj,'All')}</select><select id="fpr" aria-label="Priority">${opt(PR,fpr,'Priority')}</select><button data-a="due">Due Date ${fdue?'↑':'⌄'}</button><button class="navy" data-a="new">＋ New Task</button></div><div class="board">${ST.map((s,i)=>{const a=l.filter(x=>x.v.status===s.n);return `<div class="col ${s.n===tab?'aktif':''}" style="--c:${COL[s.d?4:i%4]}" data-s="${esc(s.n)}"><h3>${esc(s.n)} <small>${a.length}</small></h3><div class="list">${a.slice(0,page==='Dashboard'?(s.d?3:4):200).map(x=>`<div class="task ${s.d?'done':''}" draggable="true" tabindex="0" data-a="edit" data-v="${x.id}">${s.d?'✅ ':''}${esc(x.v.judul)} <span style="float:right">⋮</span><br>${page==='My Tasks'&&x.v.desk?`<small style="display:block">${esc(x.v.desk)}</small>`:''}${x.v.jenis?`<span class="tag">${esc(x.v.jenis)}</span>`:''}${x.v.prioritas?`<span class="tag ${x.v.prioritas===PR[0]?'High':''}">${esc(x.v.prioritas)}</span>`:''}<small>📅 ${fmt(x.v.tenggat)}</small></div>`).join('')}</div>${s.d?'<button class="add" data-a="go" data-v="Completed">View all →</button>':`<button class="add" data-a="new" data-v="${esc(s.n)}">＋ Add Task</button>`}</div>`}).join('')}</div></div>`;
 }
 function cal(n){
   const s=new Date();s.setDate(s.getDate()-(s.getDay()+6)%7);
@@ -91,15 +95,60 @@ function cal(n){
 const notes=l=>l.length?l.map(x=>{const h=Math.round((Date.now()-x.w)/36e5);return `<div class="row" data-a="note" data-v="${K.indexOf(x)}"><div class="th">📘</div><div><b>${esc(x.t)}</b><br><span class="tag">${esc(x.tag||x.k)}</span><small>${h<24?h+'h':Math.round(h/24)+'d'} ago</small></div>⋮</div>`}).join(''):'<p><small>Nothing here yet.</small></p>';
 const know=()=>K.filter(x=>!x.arsip&&hit(x.t));
 const head=(i,t,link,v)=>`<div class="head"><h2>${i} ${t}</h2><button class="add" style="width:auto" data-a="go" data-v="${v}">${link} →</button></div>`;
+const HILL=`<svg viewBox="0 0 600 150" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><path d="M0 150L150 95L220 110L350 15L385 28L470 90L530 70L600 100V150Z" fill="#53698f"/><path d="M350 15L385 28L410 47L385 43L372 58L355 40L325 45L310 46Z" fill="#fff"/><path d="M0 150L90 118L190 135L300 108L420 132L520 112L600 128V150Z" fill="#24395c"/></svg>`;
+let pf='All',pq='',psort='due',pview='grid',psel='';
+const demoMeta=[['CAPA Improvement & Effectiveness','Enhance CAPA process and effectiveness across departments.',30,'Quality Assurance','QA',3],['Aseptic Behavior Refreshment','Training refreshment for aseptic behavior in Grade A/B area.',20,'Training','Training',2],['Dashboard Development (v1.0)','Develop Second Brain dashboard with Kanban and PARA.',25,'Career','IT',2],['GMP Knowledge Base','Build a GMP knowledge library for the QA team.',45,'Quality Assurance','Knowledge',1]];
+W.Projects=demoMeta.map(a=>a[0]);
+W.meta=Object.fromEntries(demoMeta.map(a=>[a[0],{desc:a[1],due:day(a[2]),area:a[3],tag:a[4],status:'Active',ms:['Review current process','Define improvement plan','Implement improvement','Evaluate effectiveness'].map((t,i)=>({t,d:day(i*10-15),done:i<a[5]}))}]));
+const meta=n=>W.meta?.[n]||{};
+function info(n){
+  const m=meta(n),t=T.filter(x=>x.v.para==='Projects/'+n),ms=m.ms||[],tot=t.length+ms.length,ok=t.filter(done).length+ms.filter(x=>x.done).length;
+  const pct=m.status==='Completed'?100:tot?Math.round(ok/tot*100):0;
+  const [label,c]=m.status==='Completed'?['Completed','#1d5fd1']:m.status==='On Hold'?['On Hold','#77839a']:m.due&&m.due<iso()?['At Risk','#d93a3a']:pct?['In Progress','#e07b16']:['Active','#15945a'];
+  return {n,m,t,ms,pct,label,c,group:m.status==='Completed'||m.status==='On Hold'?m.status:'Active'};
+}
+const bar=p=>`<div style="display:flex;gap:10px;align-items:center"><div class="bar" style="flex:1;margin:0;background:var(--g)"><i style="width:${p.pct}%;background:${p.c}"></i></div><b>${p.pct}%</b></div>`;
+const badge=p=>`<span class="tag" style="background:${p.c}22;color:${p.c}">● ${p.label}</span>`;
+function cards(){
+  const l=all('Projects').map(info).filter(p=>(pf==='All'||p.group===pf)&&(p.n+' '+(p.m.desc||'')).toLowerCase().includes(pq||q)).sort((a,b)=>psort==='name'?a.n.localeCompare(b.n):psort==='progress'?b.pct-a.pct:(a.m.due||'9').localeCompare(b.m.due||'9'));
+  return l.map(p=>`<div class="card pc ${p.n===psel?'sel':''}" tabindex="0" data-a="sel" data-v="${esc(p.n)}"><div class="head"><h2 style="font-size:15px">📁 ${esc(p.n)}</h2>${badge(p)}</div><p style="min-height:38px;margin:0 0 10px">${esc(p.m.desc||'No description yet.')}</p>${bar(p)}<p style="margin:10px 0 0"><small>📅 Due: ${fmt(p.m.due)}</small> ${p.m.tag?`<span class="tag">${esc(p.m.tag)}</span>`:''}</p></div>`).join('')||'<p>No projects here. Use “New Project”.</p>';
+}
+function projects(){
+  const l=all('Projects').map(info),g=n=>l.filter(p=>p.group===n),month=l.filter(p=>p.m.due?.startsWith(iso().slice(0,7))&&p.group!=='Completed');
+  if(!l.some(p=>p.n===psel))psel=l[0]?.n||'';
+  const p=psel&&info(psel);
+  const kinds=[['On Track / Active','#15945a',l.filter(x=>x.label==='Active').length],['In Progress','#e07b16',l.filter(x=>x.label==='In Progress').length],['At Risk','#d93a3a',l.filter(x=>x.label==='At Risk').length],['On Hold','#77839a',g('On Hold').length],['Completed','#1d5fd1',g('Completed').length]];
+  let a=0;const donut=kinds.map(([,c,n])=>{const s=a;a+=n/(l.length||1)*100;return `${c} ${s}% ${a}%`}).join(',');
+  const items=l.flatMap(x=>x.t),pts=[21,14,7,0].map(n=>items.length?items.filter(x=>done(x)&&(x.v.selesai||x.v.tenggat||'')<=day(-n)).length/items.length*100:0);
+  return `<div class="hero">${HILL}<div><h1>Projects</h1>Track and manage your projects. Keep your goals on track.</div></div>
+  <div class="stats">${[['📁',g('Active').length,'Active Projects','#1d5fd1'],['✅',g('Completed').length,'Completed','#15945a'],['🕒',g('On Hold').length,'On Hold','#e07b16'],['📅',month.length,'Due This Month','#6b46c1']].map(([i,n,t,c])=>`<div class="card stat"><div class="ic" style="background:${c}22">${i}</div><div><b>${n}</b>${t}</div></div>`).join('')}</div>
+  <div class="head" style="margin-top:14px">${['All','Active','On Hold','Completed'].map(f=>`<button class="${pf===f?'navy':''}" data-a="pf" data-v="${f}">${f}</button>`).join('')}<input id="pq" placeholder="Search projects..." aria-label="Search projects" value="${esc(pq)}" style="margin-left:auto"><button data-a="view" aria-label="Grid or list">${pview==='grid'?'☰':'▦'}</button><select id="psort" aria-label="Sort">${[['due','Sort by: Due Date'],['name','Sort by: Name'],['progress','Sort by: Progress']].map(([v,t])=>`<option value="${v}" ${v===psort?'selected':''}>${t}</option>`).join('')}</select><button class="navy" data-a="proj">＋ New Project</button></div>
+  <div class="pwrap"><div><div id="pl" class="${pview}">${cards()}</div>
+  <div class="card"><div class="head"><h2>📊 Project Overview</h2></div><div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center"><div class="donut" style="background:conic-gradient(${l.length?donut:'var(--g) 0 100%'})"><span><b>${l.length}</b><br>Total</span></div><div>${kinds.map(([t,c,n])=>`<div><i class="dot" style="background:${c}"></i> ${t} <b>${n}</b></div>`).join('')}</div><div style="flex:1;min-width:200px"><small>Project tasks completed, last 4 weeks</small><svg viewBox="0 0 300 100" style="width:100%" role="img" aria-label="Completion trend"><path d="M0 0H300M0 50H300M0 100H300" stroke="var(--g)"/><polyline fill="none" stroke="#1d5fd1" stroke-width="2" points="${pts.map((v,i)=>i*100+','+(98-v*.96)).join(' ')}"/></svg></div></div></div></div>
+  ${p?`<div class="card"><div class="head"><h2 style="font-size:16px">${esc(p.n)}</h2>${badge(p)}</div><p>${esc(p.m.desc||'')}</p><b>Progress</b>${bar(p)}<p>📅 <small>Due Date</small><br>${fmt(p.m.due)}</p><p>👤 <small>Project Owner</small><br>Shidiq</p><p>🏷 <small>Related Area</small><br>${esc(p.m.area||'—')}</p><b>Milestones</b>${p.ms.map((s,i)=>`<label class="ms"><input type="checkbox" data-ms="${i}" ${s.done?'checked':''}><span style="${s.done?'text-decoration:line-through':''}">${esc(s.t)}<br><small>${s.d?'Target: '+fmt(s.d):''}</small></span></label>`).join('')||'<p><small>No milestones yet.</small></p>'}<b>Recent Activity</b>${p.t.slice(0,4).map(x=>`<div class="row" data-a="edit" data-v="${x.id}"><div>${done(x)?'✅':'•'}</div><div>${esc(x.v.judul)}<br><small>${esc(x.v.status)}</small></div></div>`).join('')||'<p><small>No tasks linked yet.</small></p>'}<p><button data-a="pj" data-v="${esc('Projects/'+p.n)}">View tasks →</button> <button data-a="proj" data-v="${esc(p.n)}">Edit</button></p></div>`:''}</div>`;
+}
+function projForm(n){
+  const m=n?meta(n):{status:'Active'};
+  $('dlg').innerHTML=`<form id="pform" data-n="${esc(n||'')}"><h2>${n?'Edit project':'New project'}</h2><label>Name<input name="nama" required value="${esc(n)}" ${n?'readonly':''}></label><label>Description<input name="desc" value="${esc(m.desc)}"></label><label>Due date<input type="date" name="due" value="${esc(m.due)}"></label><label>Area<input name="area" value="${esc(m.area)}"></label><label>Label<input name="tag" value="${esc(m.tag)}"></label><label>Status<select name="status">${['Active','On Hold','Completed'].map(s=>`<option ${s===m.status?'selected':''}>${s}</option>`).join('')}</select></label><label>Milestones, one per line (title | 2027-01-31)<textarea name="ms" rows="4">${esc((m.ms||[]).map(x=>x.t+(x.d?' | '+x.d:'')).join('\n'))}</textarea></label><button class="navy">Save</button> <button type="button" data-a="close">Cancel</button></form>`;
+  $('dlg').showModal();
+}
+function projSave(f,d){
+  const n=f.dataset.n||d.nama.trim(),lama=meta(n).ms||[];
+  if(!W.Projects.includes(n))W.Projects.push(n);
+  W.meta={...W.meta,[n]:{desc:d.desc,due:d.due,area:d.area,tag:d.tag,status:d.status,ms:d.ms.split('\n').filter(x=>x.trim()).map(x=>{const [t,tg]=x.split('|').map(s=>s.trim());return {t,d:tg||'',done:!!lama.find(o=>o.t===t)?.done}})}};
+  psel=n;window.fb?.notes();
+}
 function render(){
   side();let h='';
   if(page==='Dashboard'){
     const st=[['✓','Active Tasks',open(),'#1d5fd1'],['📁','Projects',all('Projects').map(()=>({w:0})),'#15945a'],['📖','Knowledge Items',know(),'#6b46c1'],['📅','Overdue Tasks',over(),'#d93a3a']];
-    h=`<div class="hero"><svg viewBox="0 0 600 150" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><path d="M0 150L150 95L220 110L350 15L385 28L470 90L530 70L600 100V150Z" fill="#53698f"/><path d="M350 15L385 28L410 47L385 43L372 58L355 40L325 45L310 46Z" fill="#fff"/><path d="M0 150L90 118L190 135L300 108L420 132L520 112L600 128V150Z" fill="#24395c"/></svg><div><h1>Hello, Shidiq!</h1>Focus on what matters. Your Second Brain is here to help.<br><span>📅 ${new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'})}</span>${window.fb?.user?'':' <span>Demo data</span>'}</div></div><div class="stats">${st.map(([i,l,a,c])=>`<div class="card stat"><div class="ic" style="background:${c}22;color:${c}">${i}</div><div><b>${a.length}</b>${l}<br><small style="color:#15945a">↑ +${a.filter(x=>x.w>Date.now()-864e5).length}</small></div>${spark(a,c)}</div>`).join('')}</div><div class="card">${quick()}</div>${board()}<div class="low"><div class="card">${head('📦','PARA – Second Brain','View all','Projects')}<div class="para">${[['P','Projects','#dbe8ff'],['A','Areas','#d6f1e6'],['R','Resources','#fde8d3'],['A','Archives','#e4e7ee']].map(([a,n,c])=>`<button style="background:${c}" data-a="go" data-v="${n}">${a} — ${n} ›<br><span style="font-weight:400">${count(n)} items</span></button>`).join('')}</div></div><div class="card">${head('🗓','Weekly Overview','View calendar','Calendar')}<p style="text-align:center"><b>${new Date().toLocaleDateString('en-US',{month:'short',year:'numeric'})}</b></p>${cal(14)}</div><div class="card">${head('📖','Recent Knowledge','View all','Knowledge')}${notes(know().slice(0,4))}</div></div>`;
+    h=`<div class="hero">${HILL}<div><h1>Hello, Shidiq!</h1>Focus on what matters. Your Second Brain is here to help.<br><span>📅 ${new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'})}</span>${window.fb?.user?'':' <span>Demo data</span>'}</div></div><div class="stats">${st.map(([i,l,a,c])=>`<div class="card stat"><div class="ic" style="background:${c}22;color:${c}">${i}</div><div><b>${a.length}</b>${l}<br><small style="color:#15945a">↑ +${a.filter(x=>x.w>Date.now()-864e5).length}</small></div>${spark(a,c)}</div>`).join('')}</div><div class="card">${quick()}</div>${board()}<div class="low"><div class="card">${head('📦','PARA – Second Brain','View all','Projects')}<div class="para">${[['P','Projects','#dbe8ff'],['A','Areas','#d6f1e6'],['R','Resources','#fde8d3'],['A','Archives','#e4e7ee']].map(([a,n,c])=>`<button style="background:${c}" data-a="go" data-v="${n}">${a} — ${n} ›<br><span style="font-weight:400">${count(n)} items</span></button>`).join('')}</div></div><div class="card">${head('🗓','Weekly Overview','View calendar','Calendar')}<p style="text-align:center"><b>${new Date().toLocaleDateString('en-US',{month:'short',year:'numeric'})}</b></p>${cal(14)}</div><div class="card">${head('📖','Recent Knowledge','View all','Knowledge')}${notes(know().slice(0,4))}</div></div>`;
   }else if(page==='My Tasks')h=mytasks();
   else if(page==='Calendar')h=`<div class="card"><h2>Next 5 weeks</h2>${cal(35)}</div>`;
   else if(page==='Review')h=`<div class="card"><h2>Weekly review: overdue</h2>${over().map(x=>`<div class="row" data-a="edit" data-v="${x.id}"><div>⚠️</div><div>${esc(x.v.judul)}</div><small>${fmt(x.v.tenggat)}</small></div>`).join('')||'<p>No overdue tasks.</p>'}</div>`;
   else if(page==='Settings')h=window.fb?.user?'<div class="card"><h2>Account</h2><p>Connected to your data.</p><button data-a="out">Sign out</button></div>':'<form class="card" id="login" style="max-width:360px"><h2>Sign in (kanban account)</h2><p><input id="em" type="email" placeholder="Email" required></p><p><input id="pw" type="password" placeholder="Password" required></p><button class="navy">Sign in</button> <small id="msg"></small></form>';
+  else if(page==='Projects')h=projects();
+  else if(page==='Completed')h=`<div class="card"><h2>Completed tasks (${T.filter(done).length})</h2><div class="list" style="max-height:65vh">${T.filter(x=>done(x)&&hit(x.v.judul||'')).sort((a,b)=>(b.v.selesai||'').localeCompare(a.v.selesai||'')).map(x=>`<div class="row" data-a="edit" data-v="${x.id}"><div>✅</div><div>${esc(x.v.judul)}</div><small>${fmt(x.v.selesai||x.v.tenggat)}</small></div>`).join('')}</div></div>`;
   else if(PARA.includes(page))h=`<div class="card"><div class="head"><h2>${page}</h2><button data-a="add">＋ Add</button></div>${all(page).map(n=>{const p=page+'/'+n;return `<div class="row" data-a="pj" data-v="${esc(p)}"><div>📁</div><div>${esc(n)}</div><small>${tasks().filter(x=>x.v.para===p).length} tasks</small></div>`+notes(K.filter(x=>x.para===p&&!x.arsip)).replace('<p><small>Nothing here yet.</small></p>','')}).join('')}</div>`;
   else h=`<div class="card"><div class="head"><h2>${page}</h2><button data-a="note">＋ New note</button></div>${page==='Archives'?T.filter(x=>diarsip(x)&&hit(x.v.judul||'')).slice(0,300).map(x=>`<div class="row" data-a="edit" data-v="${x.id}"><div>🗄</div><div>${esc(x.v.judul)}</div></div>`).join('')+notes(K.filter(x=>x.arsip)):notes(know())}</div>`;
   if(page==='Settings')h+=`<div class="card" style="max-width:360px"><label>Auto-archive Done tasks after <select id="batas">${[[7,'7 days'],[14,'14 days'],[30,'30 days'],[90,'90 days'],[0,'Never']].map(([n,l])=>`<option value="${n}" ${n===batas?'selected':''}>${l}</option>`).join('')}</select></label></div>`;
@@ -159,6 +208,10 @@ document.addEventListener('click',e=>{
   if(a==='menu')return $('side').classList.toggle('open');
   if(a==='go'||a==='bell'){page=a==='bell'?'Review':v;fpj='';$('side').classList.remove('open');render();scrollTo(0,0)}
   if(a==='pj'){fpj=v;page='My Tasks';render()}
+  if(a==='sel'){psel=v;render()}
+  if(a==='pf'){pf=v;render()}
+  if(a==='view'){pview=pview==='grid'?'list':'grid';render()}
+  if(a==='proj')projForm(v);
   if(a==='due'){fdue=!fdue;render()}
   if(a==='new'){if(page==='My Tasks'&&!v)$('qa').focus();else form(null,v)}
   if(a==='tab'){tab=v;render()}
@@ -176,15 +229,17 @@ document.addEventListener('submit',e=>{
   if(f.id==='login')return window.fb?fb.in($('em').value,$('pw').value):($('msg').textContent='Sign-in is not available here. Open the hosted file.');
   if(f.id==='tf'&&!save(edit,d))return;
   if(f.id==='qf'){const v=petakan(d.qa||$('qa').value);tab=v.status;if(save(null,v))$('pv').textContent='Tersimpan: '+ringkas(v);return}
+  if(f.id==='pform')projSave(f,d);
   if(f.id==='nf'){const n={...(edit||{k:'Catatan',w:Date.now()}),...d,arsip:!!d.arsip};if(edit)K[K.indexOf(edit)]=n;else K.unshift(n);window.fb?.notes()}
   if(f.id==='af'&&!W[page].includes(d.n)){W[page].push(d.n);window.fb?.notes()}
   $('dlg').close();render();
 });
-document.addEventListener('change',e=>{if(e.target.id==='batas'){batas=+e.target.value;try{localStorage.setItem('batas',batas)}catch(x){}render()}if(e.target.id==='fpr'){fpr=e.target.value;render()}if(e.target.id==='fpj'){fpj=e.target.value;render()}});
+document.addEventListener('change',e=>{if(e.target.id==='batas'){batas=+e.target.value;try{localStorage.setItem('batas',batas)}catch(x){}render()}if(e.target.id==='psort'){psort=e.target.value;render()}if(e.target.dataset?.ms!==undefined){meta(psel).ms[+e.target.dataset.ms].done=e.target.checked;window.fb?.notes();render()}if(e.target.id==='fpr'){fpr=e.target.value;render()}if(e.target.id==='fpj'){fpj=e.target.value;render()}});
 document.addEventListener('dragstart',e=>e.dataTransfer.setData('text',e.target.dataset?.v||''));
 document.addEventListener('dragover',e=>{if(e.target.closest?.('.col'))e.preventDefault()});
 document.addEventListener('drop',e=>{const c=e.target.closest?.('.col'),x=T.find(x=>x.id===e.dataTransfer.getData('text'));if(c&&x){e.preventDefault();if(x.v.status!==c.dataset.s)save(x,{status:c.dataset.s})}});
 document.addEventListener('input',e=>{if(e.target.id==='qa')$('pv').textContent=e.target.value?'Akan disimpan: '+ringkas(petakan(e.target.value)):''});
+document.addEventListener('input',e=>{if(e.target.id==='pq'){pq=e.target.value.toLowerCase();$('pl').innerHTML=cards()}});
 $('q').oninput=e=>{q=e.target.value.toLowerCase();render()};
 render();
 </script>
@@ -207,7 +262,7 @@ window.fb={user:null,
 };
 A.onAuthStateChanged(auth,u=>{
   stop?.();ready=false;fb.user=u;if(!u)return render();
-  T=[];K=[];W={Projects:[],Areas:[],Resources:[]};col=F.collection(db,'users',u.uid,'items');
+  T=[];K=[];W={Projects:[],Areas:[],Resources:[],meta:{}};col=F.collection(db,'users',u.uid,'items');
   stop=F.onSnapshot(col,s=>{
     const t=[];let sb=null;
     s.forEach(d=>{const v=d.data();if(d.id==='settings'){if(v.statuses)ST=v.statuses;if(v.prios)PR=v.prios}else if(d.id==='sb_data')sb=v;else if(/^t\d+$/.test(d.id))t.push({id:d.id,w:+d.id.slice(1),v})});
