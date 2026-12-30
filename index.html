@@ -61,6 +61,10 @@ dialog{background:var(--k);color:var(--t);border:1px solid var(--g);border-radiu
 #pd .info{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;margin:8px 0}
 #pd button,#pd input:not([type=checkbox]){padding:4px 8px;font-size:12px}
 #pd .ms{margin:0}#pd .row{padding:4px 0}#pd #bf{margin:6px 0!important}
+.hg{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;align-items:start;margin-top:12px}
+.hg .card{margin:0}.hr{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--g)}.hr>span{flex:1;min-width:0}.hr input{width:auto;flex:none}
+.hbar{display:flex;gap:8px;align-items:flex-end;height:110px;text-align:center;font-size:11px}.hbar div{flex:1}.hbar i{display:block;background:#2fbf8f;border-radius:4px}
+.heat{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;font-size:10px}.heat i{aspect-ratio:1;max-width:24px;width:100%;margin:auto;border-radius:50%;background:var(--g)}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1b2740">
@@ -315,6 +319,7 @@ function render(){
   else if(page==='Calendar')h=calendarPage();
   else if(page==='Review')h=`<div class="card"><h2>Weekly review: overdue</h2>${over().map(x=>`<div class="row" data-a="edit" data-v="${x.id}"><div>⚠️</div><div>${esc(x.v.judul)}</div><small>${fmt(x.v.tenggat)}</small></div>`).join('')||'<p>No overdue tasks.</p>'}</div>`;
   else if(page==='Settings')h=window.fb?.user?'<div class="card"><h2>Account</h2><p>Connected to your data.</p><button data-a="out">Sign out</button></div>':'<form class="card" id="login" style="max-width:360px"><h2>Sign in (kanban account)</h2><p><input id="em" type="email" placeholder="Email" required></p><p><input id="pw" type="password" placeholder="Password" required></p><button class="navy">Sign in</button> <small id="msg"></small></form>';
+  else if(page==='Habits')h=habitsPage();
   else if(page==='Projects')h=projects();
   else if(page==='Areas')h=areasPage();
   else if(page==='Resources')h=resourcesPage();
@@ -475,6 +480,57 @@ A.onAuthStateChanged(auth,u=>{
   },()=>console.warn('Could not read your data. Check the Firestore rules.'));
 });
 }catch(e){}
+</script>
+<script>
+const HC=['Professional','Learning','Health','Personal Growth','Finance','Lifestyle'],HW=['Morning','Afternoon','Evening'];
+let hcat='';
+const hd=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const hs=()=>W.habits||(W.habits=[]),rs=()=>W.routines||(W.routines=[]);
+const nDone=t=>hs().filter(h=>h.log[t]).length;
+const semua=t=>{const l=hs().filter(h=>h.from<=t||h.log[t]);return l.length>0&&l.every(h=>h.log[t])};
+function streak(ok){let i=ok(hd())?0:-1,n=0;while(ok(hd(i))){n++;i--}return n}
+function best(){let b=0,n=0;for(let i=-730;i<=0;i++){n=semua(hd(i))?n+1:0;b=Math.max(b,n)}return b}
+function rate(from,to){let a=0,b=0;for(let i=from;i<=to;i++){const t=hd(i);hs().forEach(h=>{if(h.from<=t||h.log[t]){b++;if(h.log[t])a++}})}return b?Math.round(a/b*100):0}
+const bars=l=>`<div class="hbar">${l.map(([k,v])=>`<div>${v}%<i style="height:${Math.max(v*.7,3)}px"></i>${k}</div>`).join('')}</div>`;
+function habitsPage(){
+  const all=hs(),t=hd(),n=nDone(t),pct=all.length?Math.round(n/all.length*100):0,list=all.filter(h=>!hcat||h.c===hcat);
+  const now=new Date(),dow=(now.getDay()+6)%7,first=new Date(now.getFullYear(),now.getMonth(),1),off=1-now.getDate(),days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+  const card=(j,isi)=>`<div class="card"><h2 style="font-size:16px">${j}</h2>${isi}</div>`;
+  return `<div class="card head"><h2>🔁 Habits & Routines</h2><button class="navy" data-h="new">＋ New Habit</button>${all.length?'':'<button data-h="demo">Isi contoh</button>'}</div><div class="hg">
+  ${card("🏆 Today's Progress",`<h2>${n} / ${all.length} <small>${pct}%</small></h2><div class="bar" style="background:var(--g)"><i style="width:${pct}%;background:#2fbf8f"></i></div><p>🔥 Streak <b>${streak(semua)} days</b> · Best ${best()}</p>`)}
+  ${card('📅 This Week',bars(['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((k,i)=>[k,i>dow?0:rate(i-dow,i-dow)])))}
+  ${card("✅ Today's Habits"+(hcat?` · ${esc(hcat)}`:''),list.map(h=>`<div class="hr"><input type="checkbox" data-hc="${h.id}" aria-label="Done" ${h.log[t]?'checked':''}><span style="${h.log[t]?'text-decoration:line-through':''}">${esc(h.n)}<br><small>${esc(h.d)}</small></span><small>${h.w}</small><button data-h="edit" data-id="${h.id}" aria-label="Edit">⋮</button></div>`).join('')||'<p><small>No habits yet.</small></p>')}
+  ${card('📊 Consistency · Last 4 Weeks',bars([1,2,3,4].map(w=>['W'+w,rate(-27+(w-1)*7,-21+(w-1)*7)])))}
+  ${card('🔥 Habit Streaks',all.map(h=>`<div class="hr"><span>${esc(h.n)}</span><b style="color:#15945a">${streak(d=>h.log[d])} days</b></div>`).join('')||'<p><small>—</small></p>')}
+  ${card('🗓 Monthly Heatmap · '+now.toLocaleDateString('en-US',{month:'short',year:'numeric'}),`<div class="heat">${['M','T','W','T','F','S','S'].map(x=>`<b>${x}</b>`).join('')}${'<span></span>'.repeat((first.getDay()+6)%7)}${Array.from({length:days},(_,i)=>{const d=hd(off+i),r=all.length?nDone(d)/all.length:0;return `<i title="${d}: ${nDone(d)}" style="${r?`background:rgba(21,148,90,${.25+r*.75})`:''}"></i>`}).join('')}</div>`)}
+  ${card('🗂 Habit Categories',`<div style="display:flex;flex-wrap:wrap;gap:6px">${HC.map(c=>`<button data-h="cat" data-id="${c}" class="${hcat===c?'navy':''}">${c} (${all.filter(h=>h.c===c).length})</button>`).join('')}</div>`)}
+  ${card('🕒 My Routines',rs().map(r=>`<div class="hr"><span>${esc(r.n)}<br><small>${esc(r.d)}</small></span><b>${r.t}</b><input type="checkbox" data-hr="${r.id}" aria-label="Active" ${r.on?'checked':''}><button data-h="redit" data-id="${r.id}" aria-label="Edit">⋮</button></div>`).join('')+'<p><button data-h="rnew">＋ Routine</button></p>')}
+  </div>`;
+}
+let he={};
+const simpan=()=>{window.fb?.notes();render()};
+function hform(rut,x){
+  he={rut,x};const pil=(id,l,v)=>`<select id="${id}" aria-label="${id}">${l.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`;
+  $('dlg').innerHTML=`<div><h2>${x?'Edit':'New'} ${rut?'Routine':'Habit'}</h2><label>Name<input id="hn" value="${esc(x?.n||'')}"></label><label>Description<input id="hdx" value="${esc(x?.d||'')}"></label>${rut?`<label>Time<input type="time" id="ht" value="${x?.t||'07:00'}"></label>`:pil('hcx',HC,x?.c)+pil('hw',HW,x?.w)}<p><button class="navy" data-h="save">Save</button> <button data-a="close">Cancel</button> ${x?'<button class="danger" data-h="del">Delete</button>':''}</p></div>`;
+  $('dlg').showModal();
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-h]');if(!b)return;const a=b.dataset.h,id=b.dataset.id,{rut,x}=he;
+  if(a==='new')hform(false);if(a==='rnew')hform(true);
+  if(a==='edit')hform(false,hs().find(h=>h.id==id));if(a==='redit')hform(true,rs().find(r=>r.id==id));
+  if(a==='cat'){hcat=hcat===id?'':id;render()}
+  if(a==='save'){const n=$('hn').value.trim();if(!n){$('hn').focus();return}const v={n,d:$('hdx').value.trim(),...(rut?{t:$('ht').value}:{c:$('hcx').value,w:$('hw').value})};if(x)Object.assign(x,v);else(rut?rs():hs()).push({id:window.nid(),...v,...(rut?{on:true}:{from:hd(),log:{}})});$('dlg').close();simpan()}
+  if(a==='del'&&confirm('Delete "'+x.n+'"?')){const k=rut?'routines':'habits';W[k]=W[k].filter(i=>i!==x);$('dlg').close();simpan()}
+  if(a==='demo'){[['Morning Reading','Read books for 20 minutes','Learning','Morning'],['Exercise','Workout or walk for 30 minutes','Health','Morning'],['Daily Planning',"Plan today's priorities",'Professional','Morning'],['Learning Session','Study something new for 30 minutes','Learning','Evening'],['Journal',"Write today's reflection",'Personal Growth','Evening']].forEach(([n,d,c,w])=>hs().push({id:window.nid(),n,d,c,w,from:hd(),log:{}}));[['Morning Routine','Read • Exercise • Plan','07:00'],['Work Routine','Focus Work • Break • Review','09:00'],['Evening Routine','Learn • Journal • Relax','20:00']].forEach(([n,d,t])=>rs().push({id:window.nid(),n,d,t,on:true}));simpan()}
+});
+document.addEventListener('change',e=>{
+  const c=e.target.dataset.hc,r=e.target.dataset.hr;
+  if(c){const h=hs().find(h=>h.id==c);if(e.target.checked)h.log[hd()]=1;else delete h.log[hd()];simpan()}
+  if(r){rs().find(x=>x.id==r).on=e.target.checked;simpan()}
+});
+const side0=side;
+side=function(){side0();const p=document.querySelector('#side [data-v="Projects"]');if(p)p.insertAdjacentHTML('afterend',`<button class="${page==='Habits'?'on':''}" data-a="go" data-v="Habits">🔁 Habits & Routines</button>`)};
+render();
 </script>
 <script>
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(console.warn));
