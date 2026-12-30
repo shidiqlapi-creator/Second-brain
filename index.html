@@ -58,6 +58,12 @@ dialog{background:var(--k);color:var(--t);border:1px solid var(--g);border-radiu
 @media(max-width:1100px){.low{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){aside{display:none}aside.open{display:flex}main{margin:0;padding:12px}.menu{display:block;margin-right:auto}.hero svg{opacity:.45}.stat svg{display:none}.mini{grid-template-columns:1fr 1fr}.tabs{display:flex;gap:6px;overflow-x:auto;margin-top:10px}.tabs~.card .col{display:none}.tabs~.card .col.aktif{display:block}}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b2740">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Second Brain">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 </head>
 <body>
 <aside id="side"></aside>
@@ -432,6 +438,9 @@ A.onAuthStateChanged(auth,u=>{
   },()=>console.warn('Could not read your data. Check the Firestore rules.'));
 });
 }catch(e){}
+</script>
+<script>
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(console.warn));
 </script>
 </body>
 </html>
