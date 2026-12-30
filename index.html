@@ -242,7 +242,31 @@ function projects(){
   <div class="head" style="margin-top:14px">${['All','Active','On Hold','Completed'].map(f=>`<button class="${pf===f?'navy':''}" data-a="pf" data-v="${f}">${f}</button>`).join('')}<input id="pq" placeholder="Search projects..." aria-label="Search projects" value="${esc(pq)}" style="margin-left:auto"><button data-a="view" aria-label="Grid or list">${pview==='grid'?'☰':'▦'}</button><select id="psort" aria-label="Sort">${[['due','Sort by: Due Date'],['name','Sort by: Name'],['progress','Sort by: Progress']].map(([v,t])=>`<option value="${v}" ${v===psort?'selected':''}>${t}</option>`).join('')}</select><button class="navy" data-a="proj">＋ New Project</button></div>
   <div class="pwrap"><div><div id="pl" class="${pview}">${cards()}</div>
   <div class="card"><div class="head"><h2>📊 Project Overview</h2></div><div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center"><div class="donut" style="background:conic-gradient(${l.length?donut:'var(--g) 0 100%'})"><span><b>${l.length}</b><br>Total</span></div><div>${kinds.map(([t,c,n])=>`<div><i class="dot" style="background:${c}"></i> ${t} <b>${n}</b></div>`).join('')}</div><div style="flex:1;min-width:200px"><small>Project tasks completed, last 4 weeks</small><svg viewBox="0 0 300 100" style="width:100%" role="img" aria-label="Completion trend"><path d="M0 0H300M0 50H300M0 100H300" stroke="var(--g)"/><polyline fill="none" stroke="#1d5fd1" stroke-width="2" points="${pts.map((v,i)=>i*100+','+(98-v*.96)).join(' ')}"/></svg></div></div></div></div>
-  ${p?`<div class="card"><div class="head"><h2 style="font-size:16px">${esc(p.n)}</h2>${badge(p)}</div><p>${esc(p.m.desc||'')}</p><b>Progress</b>${bar(p)}<p>📅 <small>Due Date</small><br>${fmt(p.m.due)}</p><p>👤 <small>Project Owner</small><br>${esc(p.m.owner||userName())}</p><p>🏷 <small>Related Area</small><br>${p.m.area?`<button type="button" data-a="open-area" data-v="${esc(p.m.area)}" style="padding:3px 9px;font-size:12px">◈ ${esc(p.m.area)} →</button>`:'—'}</p><b>Milestones</b>${p.ms.map((s,i)=>`<div class="ms"><label style="display:flex;gap:8px;flex:1;margin:0;align-items:center"><input type="checkbox" data-ms="${i}" ${s.done?'checked':''}><span style="${s.done?'text-decoration:line-through':''}">${esc(s.t)}<br><small>${s.d?'Target: '+fmt(s.d):''}</small></span></label><button type="button" class="danger" data-a="del-ms" data-v="${i}" aria-label="Delete milestone">✕</button></div>`).join('')||'<p><small>No milestones yet.</small></p>'}<b>Recent Activity</b>${p.t.slice(0,4).map(x=>`<div class="row" data-a="edit" data-v="${x.id}"><div>${done(x)?'✅':'•'}</div><div>${esc(x.v.judul)}<br><small>${esc(x.v.status)}</small></div></div>`).join('')||'<p><small>No tasks linked yet.</small></p>'}<p><button data-a="pj" data-v="${esc('Projects/'+p.n)}">View tasks →</button> <button data-a="proj" data-v="${esc(p.n)}">Edit</button> <button type="button" class="danger" data-a="del-proj" data-v="${esc(p.n)}">Delete</button></p></div>`:''}</div>`;
+  ${p?`<div class="card" id="pd"><div class="head"><h2 style="font-size:16px">${esc(p.n)}</h2>${badge(p)}</div><p>${esc(p.m.desc||'')}</p><b>Progress</b>${bar(p)}<p>📅 <small>Due Date</small><br>${fmt(p.m.due)}</p><p>👤 <small>Project Owner</small><br>${esc(p.m.owner||userName())}</p><p>🏷 <small>Related Area</small><br>${p.m.area?`<button type="button" data-a="open-area" data-v="${esc(p.m.area)}" style="padding:3px 9px;font-size:12px">◈ ${esc(p.m.area)} →</button>`:'—'}</p><b>Milestones</b>${p.ms.map((s,i)=>`<div class="ms"><label style="display:flex;gap:8px;flex:1;margin:0;align-items:center"><input type="checkbox" data-ms="${i}" ${s.done?'checked':''}><span style="${s.done?'text-decoration:line-through':''}">${esc(s.t)}<br><small>${s.d?'Target: '+fmt(s.d):''}</small></span></label><button type="button" class="danger" data-a="del-ms" data-v="${i}" aria-label="Delete milestone">✕</button></div>`).join('')||'<p><small>No milestones yet.</small></p>'}${breakdown(p)}<p><button data-a="pj" data-v="${esc('Projects/'+p.n)}">View tasks →</button> <button data-a="proj" data-v="${esc(p.n)}">Edit</button> <button type="button" class="danger" data-a="del-proj" data-v="${esc(p.n)}">Delete</button></p></div>`:''}</div>`;
+}
+function breakdown(p){
+  const l=[...p.t].sort((a,b)=>done(a)-done(b)||(a.v.tenggat||'9').localeCompare(b.v.tenggat||'9'));
+  return `<b>Task Breakdown (${p.t.filter(done).length}/${p.t.length})</b>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" data-a="prompt">📋 Salin prompt</button><button type="button" data-a="imp">⬇ Import breakdown</button></div>
+  <form id="bf" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><input name="judul" required placeholder="New task, e.g. Write script" aria-label="Task title" style="flex:1 1 100%"><input type="date" name="tenggat" aria-label="Due date" style="flex:1;min-width:0"><button class="navy">+ Add task</button></form>
+  ${l.map(x=>`<div class="ms"><input type="checkbox" data-tk="${x.id}" aria-label="Done" ${done(x)?'checked':''} style="width:auto"><div class="row" data-a="edit" data-v="${x.id}" style="flex:1;min-width:0"><div><span style="${done(x)?'text-decoration:line-through':''}">${esc(x.v.judul)}</span><br><small style="${!done(x)&&x.v.tenggat&&x.v.tenggat<iso()?'color:#d93a3a':''}">${x.v.tenggat?'Due '+fmt(x.v.tenggat):'No due date'} · ${esc(x.v.status)}</small></div></div></div>`).join('')||'<p><small>No tasks yet. Add the first step above.</small></p>'}`;
+}
+function buatPrompt(){
+  const m=meta(psel);
+  return `Buat breakdown untuk project "${psel}".\n${m.desc?'Deskripsi: '+m.desc+'\n':''}Hari ini ${iso()}${m.due?', deadline '+m.due:''}.\nJawab hanya daftar, satu task per baris, tanpa nomor atau penjelasan, dengan format:\nNama task | YYYY-MM-DD`;
+}
+function bacaImport(teks){
+  const ada=new Set(T.filter(x=>x.v.para==='Projects/'+psel).map(x=>x.v.judul.toLowerCase())),out=[];
+  for(const baris of teks.split('\n')){
+    if(!baris.includes('|'))continue;
+    const sel=baris.split('|').map(c=>c.replace(/\*\*|`/g,'').trim()).filter(Boolean);
+    const judul=(sel.find(c=>!/^(\d+[.)]?|[-: ]+|\d{4}-\d\d-\d\d)$/.test(c))||'').replace(/^([-*•]|\d+[.)])\s+/,'');
+    if(!judul||/^(nama task|task|no\.?)$/i.test(judul))continue;
+    let tenggat=sel.find(c=>/^\d{4}-\d\d-\d\d$/.test(c))||'';
+    if(tenggat&&isNaN(Date.parse(tenggat)))tenggat='';
+    if(!ada.has(judul.toLowerCase())){ada.add(judul.toLowerCase());out.push({judul,tenggat})}
+  }
+  return out;
 }
 function projForm(n){
   const m=n?meta(n):{status:'Active',owner:userName()};
@@ -335,11 +359,12 @@ function form(x,status,tenggatPreset=''){
   $('dlg').innerHTML=`<form id="tf"><h2>${x?'Edit task':'New task'}</h2><label>Title<input name="judul" required value="${esc(v.judul)}"></label><label>Description (optional)<input name="desk" value="${esc(v.desk)}"></label><label>Label (optional)<input name="jenis" value="${esc(v.jenis)}"></label><label>Status${sel('status',ST.map(s=>s.n),v.status)}</label><label>Priority${sel('prioritas',['',...PR],v.prioritas)}</label><label>Due date<input type="date" name="tenggat" value="${esc(v.tenggat)}"></label><label>PARA${sel('para',['',...PARA.flatMap(j=>all(j).map(n=>j+'/'+n))],v.para)}</label><label>Late reason (if overdue)<input name="alasan" value="${esc(v.alasan)}"></label><button class="navy">Save</button> <button type="button" data-a="close">Cancel</button> ${x?`<button type="button" data-a="arc">${x&&diarsip(x)?'Restore':'Archive'}</button> <button type="button" class="danger" data-a="del">Delete</button>`:''} <small id="err"></small></form>`;
   $('dlg').showModal();
 }
+let lastId=0;window.nid=()=>lastId=Math.max(Date.now(),lastId+1);
 function save(x,patch){
   const v={...(x?.v||{}),...patch},s=ST.find(s=>s.n===v.status),late=s?.d&&v.tenggat&&v.tenggat<iso()&&!v.alasan&&!(x&&done(x));
   if(late){if(!$('dlg').open)form(x);$('dlg').querySelector('[name=status]').value=v.status;$('err').textContent='Fill in the late reason first.';return false}
   if('status'in patch){patch.selesai=s?.d?v.selesai||iso():''}
-  if(window.fb?.user)fb.task(x,patch);else if(x)Object.assign(x.v,patch);else T.push({id:'d'+Date.now(),w:Date.now(),v:patch});
+  if(window.fb?.user)fb.task(x,patch);else if(x)Object.assign(x.v,patch);else T.push({id:'d'+nid(),w:Date.now(),v:patch});
   render();return true;
 }
 function confirmTwice(btn,msg='Tap again to delete'){
@@ -351,7 +376,7 @@ document.addEventListener('click',e=>{
   if(a==='menu')return $('side').classList.toggle('open');
   if(a==='go'||a==='bell'){page=a==='bell'?'Review':v;fpj='';$('side').classList.remove('open');render();scrollTo(0,0)}
   if(a==='pj'){fpj=v;page='My Tasks';render()}
-  if(a==='sel'){psel=v;render()}
+  if(a==='sel'){psel=v;render();if(innerWidth<=1100)$('pd')?.scrollIntoView({behavior:'smooth'})}
   if(a==='asel'){asel=v;render()}
   if(a==='rsel'){rsel=v;render()}
   if(a==='cday'){csel=v;render();if(page==='Dashboard')dayModal(v)}
@@ -371,6 +396,8 @@ document.addEventListener('click',e=>{
   if(a==='tab'){tab=v;render()}
   if(a==='edit')form(T.find(x=>x.id===v));
   if(a==='close')$('dlg').close();
+  if(a==='prompt'){const t=buatPrompt(),manual=()=>{$('dlg').innerHTML=`<div><p>Salin teks ini:</p><textarea rows="8" style="width:100%">${esc(t)}</textarea><button type="button" data-a="close">Tutup</button></div>`;$('dlg').showModal()};navigator.clipboard?navigator.clipboard.writeText(t).then(()=>b.textContent='✓ Prompt tersalin',manual):manual()}
+  if(a==='imp'){$('dlg').innerHTML=`<form id="imf"><h2>Import breakdown</h2><label>Tempel jawaban AI<textarea name="teks" id="imt" rows="8" required placeholder="Nama task | 2027-01-04" style="width:100%"></textarea></label><div id="imv"></div><button class="navy">Simpan</button> <button type="button" data-a="close">Batal</button></form>`;$('dlg').showModal()}
   if(a==='arc'){save(edit,diarsip(edit)?{arsip:false,tetap:true}:{arsip:true,tetap:false});$('dlg').close()}
   if(a==='del'){if(!confirmTwice(b))return;if(window.fb?.user)fb.del(edit);else T.splice(T.indexOf(edit),1);$('dlg').close();render()}
   if(a==='theme'){const r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=d?'light':'dark'}
@@ -391,12 +418,15 @@ document.addEventListener('submit',e=>{
   if(f.id==='login')return window.fb?fb.in($('em').value,$('pw').value):($('msg').textContent='Sign-in is not available here. Open the hosted file.');
   if(f.id==='tf'&&!save(edit,d))return;
   if(f.id==='qf'){const v=petakan(d.qa||$('qa').value);tab=v.status;if(save(null,v))$('pv').textContent='Tersimpan: '+ringkas(v);return}
+  if(f.id==='bf'){save(null,{judul:d.judul.trim(),tenggat:d.tenggat,status:ST[0].n,prioritas:'',para:'Projects/'+psel});return}
+  if(f.id==='imf'){const l=bacaImport(d.teks);if(!l.length){$('imv').textContent='Belum ada task baru yang terbaca. Format per baris: Nama task | YYYY-MM-DD';return}l.forEach(t=>save(null,{...t,status:ST[0].n,prioritas:'',para:'Projects/'+psel}))}
   if(f.id==='pform')projSave(f,d);
   if(f.id==='nf'){const n={...(edit||{id:'k'+Date.now(),k:'Catatan',w:Date.now()}),...d,arsip:!!d.arsip};if(edit)K[K.indexOf(edit)]=n;else K.unshift(n);window.fb?.notes()}
   if(f.id==='af'){const nm=d.n.trim();if(nm&&!(W[page]||[]).includes(nm)){W[page]=[...(W[page]||[]),nm];if(page==='Areas')asel=nm;if(page==='Resources')rsel=nm;window.fb?.notes()}}
   $('dlg').close();render();
 });
-document.addEventListener('change',e=>{if(e.target.id==='batas'){batas=+e.target.value;try{localStorage.setItem('batas',batas)}catch(x){}render()}if(e.target.id==='psort'){psort=e.target.value;render()}if(e.target.dataset?.ms!==undefined){meta(psel).ms[+e.target.dataset.ms].done=e.target.checked;window.fb?.notes();render()}if(e.target.id==='fpr'){fpr=e.target.value;render()}if(e.target.id==='fpj'){fpj=e.target.value;render()}});
+document.addEventListener('change',e=>{const tk=e.target.dataset?.tk;if(tk){const x=T.find(x=>x.id===tk);if(x&&!save(x,{status:e.target.checked?ST.find(s=>s.d).n:ST[0].n}))e.target.checked=false}if(e.target.id==='batas'){batas=+e.target.value;try{localStorage.setItem('batas',batas)}catch(x){}render()}if(e.target.id==='psort'){psort=e.target.value;render()}if(e.target.dataset?.ms!==undefined){meta(psel).ms[+e.target.dataset.ms].done=e.target.checked;window.fb?.notes();render()}if(e.target.id==='fpr'){fpr=e.target.value;render()}if(e.target.id==='fpj'){fpj=e.target.value;render()}});
+document.addEventListener('input',e=>{if(e.target.id==='imt'){const l=bacaImport(e.target.value);$('imv').innerHTML=`<p><b>${l.length} task terbaca</b><br>${l.map(t=>esc(t.judul)+' <small>'+(t.tenggat?fmt(t.tenggat):'tanpa tenggat')+'</small>').join('<br>')}</p>`}});
 document.addEventListener('dragstart',e=>e.dataTransfer.setData('text',e.target.dataset?.v||''));
 document.addEventListener('dragover',e=>{if(e.target.closest?.('.col'))e.preventDefault()});
 document.addEventListener('drop',e=>{const c=e.target.closest?.('.col'),x=T.find(x=>x.id===e.dataTransfer.getData('text'));if(c&&x){e.preventDefault();if(x.v.status!==c.dataset.s)save(x,{status:c.dataset.s})}});
@@ -420,7 +450,7 @@ window.fb={user:null,
   out:()=>A.signOut(auth).then(()=>location.reload()),
   task(x,p){
     if(x){const u={...p,upd:iso()};if(p.status&&p.status!==x.v.status)u.sh=F.arrayUnion({tgl:iso(),dari:x.v.status,ke:p.status});F.updateDoc(F.doc(col,x.id),u).catch(fail)}
-    else{const id=Date.now();F.setDoc(F.doc(col,'t'+id),{id,jenis:'',desk:'',mulai:iso(),selesai:'',ex:{},...p}).catch(fail)}
+    else{const id=window.nid();F.setDoc(F.doc(col,'t'+id),{id,jenis:'',desk:'',mulai:iso(),selesai:'',ex:{},...p}).catch(fail)}
   },
   del(x){F.deleteDoc(F.doc(col,x.id)).catch(fail)},
   notes(){if(ready)F.setDoc(F.doc(col,'sb_data'),JSON.parse(JSON.stringify({D:K,W}))).catch(fail)},
