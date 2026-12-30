@@ -249,7 +249,7 @@ function breakdown(p){
   return `<b>Task Breakdown (${p.t.filter(done).length}/${p.t.length})</b>
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" data-a="prompt">📋 Salin prompt</button><button type="button" data-a="imp">⬇ Import breakdown</button></div>
   <form id="bf" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><input name="judul" required placeholder="New task, e.g. Write script" aria-label="Task title" style="flex:1 1 100%"><input type="date" name="tenggat" aria-label="Due date" style="flex:1;min-width:0"><button class="navy">+ Add task</button></form>
-  ${l.map(x=>`<div class="ms"><input type="checkbox" data-tk="${x.id}" aria-label="Done" ${done(x)?'checked':''} style="width:auto"><div class="row" data-a="edit" data-v="${x.id}" style="flex:1;min-width:0"><div><span style="${done(x)?'text-decoration:line-through':''}">${esc(x.v.judul)}</span><br><small style="${!done(x)&&x.v.tenggat&&x.v.tenggat<iso()?'color:#d93a3a':''}">${x.v.tenggat?'Due '+fmt(x.v.tenggat):'No due date'} · ${esc(x.v.status)}</small></div></div></div>`).join('')||'<p><small>No tasks yet. Add the first step above.</small></p>'}`;
+  <div id="bl" data-p="${esc(p.n)}" style="max-height:320px;overflow-y:auto;padding-right:6px">${l.map(x=>`<div class="ms"><input type="checkbox" data-tk="${x.id}" aria-label="Done" ${done(x)?'checked':''} style="width:auto"><div class="row" data-a="edit" data-v="${x.id}" style="flex:1;min-width:0"><div><span style="${done(x)?'text-decoration:line-through':''}">${esc(x.v.judul)}</span><br><small style="${!done(x)&&x.v.tenggat&&x.v.tenggat<iso()?'color:#d93a3a':''}">${x.v.tenggat?'Due '+fmt(x.v.tenggat):'No due date'} · ${esc(x.v.status)}</small></div></div></div>`).join('')||'<p><small>No tasks yet. Add the first step above.</small></p>'}</div>`;
 }
 function buatPrompt(){
   const m=meta(psel);
@@ -300,6 +300,8 @@ function delParaItem(j,n){
   window.fb?.notes();
 }
 function render(){
+  const lama=$('bl'),pos=lama?.scrollTop,pn=lama?.dataset.p;
+  queueMicrotask(()=>{const n=$('bl');if(n&&n.dataset.p===pn)n.scrollTop=pos});
   side();let h='';
   if(page==='Dashboard'){
     const st=[['✓','Active Tasks',open(),'#1d5fd1'],['📁','Projects',all('Projects').map(()=>({w:0})),'#15945a'],['📖','Knowledge Items',know(),'#6b46c1'],['📅','Overdue Tasks',over(),'#d93a3a']];
