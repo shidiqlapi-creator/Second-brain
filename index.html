@@ -65,6 +65,14 @@ dialog{background:var(--k);color:var(--t);border:1px solid var(--g);border-radiu
 .hg .card{margin:0}.hr{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--g)}.hr>span{flex:1;min-width:0}.hr input{width:auto;flex:none}
 .hbar{display:flex;gap:8px;align-items:flex-end;height:110px;text-align:center;font-size:11px}.hbar div{flex:1}.hbar i{display:block;background:#2fbf8f;border-radius:4px}
 .heat{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;font-size:10px}.heat i{aspect-ratio:1;max-width:24px;width:100%;margin:auto;border-radius:50%;background:var(--g)}
+.hcats{display:flex;gap:6px;overflow-x:auto;margin:10px 0;white-space:nowrap}.hcats button{flex:none}
+.hf{margin-top:10px}.hf>summary{cursor:pointer;font-weight:600}
+.hstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.hs{display:flex;gap:10px;align-items:center;margin:0;font-size:20px}.hs small{display:block;font-size:11px}
+.h3{display:grid;grid-template-columns:1.3fr 1fr .7fr;gap:12px;align-items:start;margin:12px 0}.h3>div{min-width:0}.h3 .card{margin:0 0 10px}.h3 .hf{margin-top:8px}
+@media(max-width:1100px){.h3{grid-template-columns:1fr}}
+.h12{display:grid;grid-template-columns:90px repeat(12,1fr);gap:3px;align-items:center;font-size:11px;margin:4px 0}.h12 span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.h12 i{aspect-ratio:1;border-radius:3px;background:var(--g)}
+.donat{width:110px;height:110px;border-radius:50%;flex:none;display:grid;place-items:center;position:relative}.donat::before{content:'';position:absolute;inset:18px;border-radius:50%;background:var(--k)}.donat b{position:relative}
+.hq{display:grid;gap:6px}.htpl{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.htpl button{text-align:left}.heat i{font-style:normal;display:grid;place-items:center}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1b2740">
@@ -492,26 +500,57 @@ function streak(ok){let i=ok(hd())?0:-1,n=0;while(ok(hd(i))){n++;i--}return n}
 function best(){let b=0,n=0;for(let i=-730;i<=0;i++){n=semua(hd(i))?n+1:0;b=Math.max(b,n)}return b}
 function rate(from,to){let a=0,b=0;for(let i=from;i<=to;i++){const t=hd(i);hs().forEach(h=>{if(h.from<=t||h.log[t]){b++;if(h.log[t])a++}})}return b?Math.round(a/b*100):0}
 const bars=l=>`<div class="hbar">${l.map(([k,v])=>`<div>${v}%<i style="height:${Math.max(v*.7,3)}px"></i>${k}</div>`).join('')}</div>`;
+let htab='Today';
 function habitsPage(){
-  const all=hs(),t=hd(),n=nDone(t),pct=all.length?Math.round(n/all.length*100):0,list=all.filter(h=>!hcat||h.c===hcat);
-  const now=new Date(),dow=(now.getDay()+6)%7,first=new Date(now.getFullYear(),now.getMonth(),1),off=1-now.getDate(),days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+  const all=hs(),t=hd(),n=nDone(t),pct=all.length?Math.round(n/all.length*100):0,now=new Date(),dow=(now.getDay()+6)%7;
   const card=(j,isi)=>`<div class="card"><h2 style="font-size:16px">${j}</h2>${isi}</div>`;
-  return `<div class="card head"><h2>🔁 Habits & Routines</h2><button class="navy" data-h="new">＋ New Habit</button>${all.length?'':'<button data-h="demo">Isi contoh</button>'}</div><div class="hg">
-  ${card("🏆 Today's Progress",`<h2>${n} / ${all.length} <small>${pct}%</small></h2><div class="bar" style="background:var(--g)"><i style="width:${pct}%;background:#2fbf8f"></i></div><p>🔥 Streak <b>${streak(semua)} days</b> · Best ${best()}</p>`)}
-  ${card('📅 This Week',bars(['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((k,i)=>[k,i>dow?0:rate(i-dow,i-dow)])))}
-  ${card("✅ Today's Habits"+(hcat?` · ${esc(hcat)}`:''),list.map(h=>`<div class="hr"><input type="checkbox" data-hc="${h.id}" aria-label="Done" ${h.log[t]?'checked':''}><span style="${h.log[t]?'text-decoration:line-through':''}">${esc(h.n)}<br><small>${esc(h.d)}</small></span><small>${h.w}</small><button data-h="edit" data-id="${h.id}" aria-label="Edit">⋮</button></div>`).join('')||'<p><small>No habits yet.</small></p>')}
-  ${card('📊 Consistency · Last 4 Weeks',bars([1,2,3,4].map(w=>['W'+w,rate(-27+(w-1)*7,-21+(w-1)*7)])))}
-  ${card('🔥 Habit Streaks',all.map(h=>`<div class="hr"><span>${esc(h.n)}</span><b style="color:#15945a">${streak(d=>h.log[d])} days</b></div>`).join('')||'<p><small>—</small></p>')}
-  ${card('🗓 Monthly Heatmap · '+now.toLocaleDateString('en-US',{month:'short',year:'numeric'}),`<div class="heat">${['M','T','W','T','F','S','S'].map(x=>`<b>${x}</b>`).join('')}${'<span></span>'.repeat((first.getDay()+6)%7)}${Array.from({length:days},(_,i)=>{const d=hd(off+i),r=all.length?nDone(d)/all.length:0;return `<i title="${d}: ${nDone(d)}" style="${r?`background:rgba(21,148,90,${.25+r*.75})`:''}"></i>`}).join('')}</div>`)}
-  ${card('🗂 Habit Categories',`<div style="display:flex;flex-wrap:wrap;gap:6px">${HC.map(c=>`<button data-h="cat" data-id="${c}" class="${hcat===c?'navy':''}">${c} (${all.filter(h=>h.c===c).length})</button>`).join('')}</div>`)}
-  ${card('🕒 My Routines',rs().map(r=>`<div class="hr"><span>${esc(r.n)}<br><small>${esc(r.d)}</small></span><b>${r.t}</b><input type="checkbox" data-hr="${r.id}" aria-label="Active" ${r.on?'checked':''}><button data-h="redit" data-id="${r.id}" aria-label="Edit">⋮</button></div>`).join('')+'<p><button data-h="rnew">＋ Routine</button></p>')}
-  </div>`;
+  const fold=(k,j,isi,buka,cls='')=>`<details class="card hf ${cls}" data-k="${esc(k)}" ${(fbuka[k]??buka)?'open':''}><summary>${j}</summary>${isi}</details>`;
+  const hitung=l=>`${l.filter(h=>h.log[t]).length}/${l.length}`;
+  const kat=HC.filter(c=>all.some(h=>h.c===c));if(hcat&&!kat.includes(hcat))hcat='';
+  const tab=(c,j)=>`<button data-h="cat" data-id="${c}" class="${hcat===c?'navy':''}">${j}</button>`;
+  const baris=h=>`<div class="hr"><input type="checkbox" data-hc="${h.id}" aria-label="Done" ${h.log[t]?'checked':''}><span style="${h.log[t]?'text-decoration:line-through':''}">${esc(h.n)}</span><small>${h.w} · 🔥${streak(d=>h.log[d])}</small><button data-h="edit" data-id="${h.id}" aria-label="Edit">⋮</button></div>`;
+  const rate30=l=>{let x=0,y=0;for(let i=-29;i<=0;i++){const d=hd(i);l.forEach(h=>{if(h.from<=d||h.log[d]){y++;if(h.log[d])x++}})}return y?Math.round(x/y*100):0};
+  const stat=(ic,v,l,bg)=>`<div class="card hs" style="border-left:4px solid ${bg}"><span>${ic}</span><div><b>${v}</b><small>${l}</small></div></div>`;
+  const stats=`<div class="hstats">${stat('✅',`${n} / ${all.length}`,"Today's Progress",'#2563d9')}${stat('🔥',`${streak(semua)} days`,'Current Streak','#2fbf8f')}${stat('🏆',`${best()} days`,'Best Streak','#7b52d9')}${stat('🎯',`${rate30(all)}%`,'Completion 30 hari','#f08c2e')}</div>`;
+  const heat=card('📊 Habit Analytics · 12 Weeks',all.map(h=>`<div class="h12"><span>${esc(h.n)}</span>${Array.from({length:12},(_,w)=>{let c=0;for(let i=0;i<7;i++)if(h.log[hd(-83+w*7+i)])c++;return `<i title="${c}/7" style="${c?`background:rgba(21,148,90,${.2+c/7*.8})`:''}"></i>`}).join('')}</div>`).join('')||'<small>Belum ada habit.</small>');
+  const warna=['#2563d9','#f08c2e','#2fbf8f','#a03fd0','#18a9c4','#e0a92e'];let dari=0;const tot=kat.reduce((x,c)=>x+all.filter(h=>h.c===c).length,0);
+  const irisan=kat.map(c=>{const ke=dari+all.filter(h=>h.c===c).length/tot*100,z=`${warna[HC.indexOf(c)]} ${dari}% ${ke}%`;dari=ke;return z}).join();
+  const donut=card('◎ Category Overview',kat.length?`<div style="display:flex;gap:14px;align-items:center"><div class="donat" style="background:conic-gradient(${irisan})"><b>${rate30(all)}%</b></div><div style="flex:1">${kat.map(c=>`<div class="hr"><span><i style="color:${warna[HC.indexOf(c)]}">●</i> ${c}</span><b>${rate30(all.filter(h=>h.c===c))}%</b></div>`).join('')}</div></div>`:'<small>Belum ada data.</small>');
+  const quick=card('⚡ Quick Actions',`<div class="hq"><button data-h="tab" data-id="Calendar">📅 View Calendar</button><button data-h="new">＋ Add Habit</button><button data-h="rnew">🔁 Add Routine</button>${all.length?'':'<button data-h="demo">Isi contoh</button>'}</div>`)+'<div class="card"><b>“Consistency builds freedom.”</b></div>';
+  const mine=card('🕒 My Routines',rs().map(r=>`<div class="hr"><span>${esc(r.n)}<br><small>${r.days||'Daily'} · ${r.t||''}</small></span><input type="checkbox" data-hr="${r.id}" aria-label="Aktif" ${r.on?'checked':''}><button data-h="redit" data-id="${r.id}" aria-label="Edit">⋮</button></div>`).join('')||'<small>Belum ada routine.</small>');
+  const hari=`<div><div class="hcats">${tab('',`All ${hitung(all)}`)}${kat.map(c=>tab(c,`${c} ${hitung(all.filter(h=>h.c===c))}`)).join('')}</div><b>Today – ${now.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</b>
+    ${hcat?'':rutin(t,dow,fold)}${kat.filter(c=>!hcat||c===hcat).map(c=>{const l=all.filter(h=>h.c===c);return fold('c'+c,`${c} <small>${hitung(l)}</small>`,l.map(baris).join(''),true)}).join('')}</div>`;
+  const tpl=card('⭐ Habit Templates',`<div class="htpl">${Object.entries(TPL).map(([k,v])=>`<button data-h="tpl" data-id="${k}"><b>${k}</b><br><small>${v.length-1} item ＋</small></button>`).join('')}</div>`);
+  const off=1-now.getDate(),first=(new Date(now.getFullYear(),now.getMonth(),1).getDay()+6)%7,days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+  const kal=card('📅 '+now.toLocaleDateString('en-US',{month:'long',year:'numeric'}),`<div class="heat" style="max-width:420px">${['M','T','W','T','F','S','S'].map(x=>`<b>${x}</b>`).join('')}${'<span></span>'.repeat(first)}${Array.from({length:days},(_,i)=>{const d=hd(off+i),v=all.length?nDone(d)/all.length:0;return `<i title="${d}: ${nDone(d)}" style="${v?`background:rgba(21,148,90,${.25+v*.75})`:''}">${i+1}</i>`}).join('')}</div>`);
+  const isi={Today:`${stats}<div class="h3">${hari}<div>${heat}${donut}</div><div>${quick}${mine}</div></div>${tpl}`,Calendar:kal,Analytics:`${stats}<div class="hg">${heat}${donut}${card('This Week',bars(['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((k,i)=>[k,i>dow?0:rate(i-dow,i-dow)])))}</div>`,Manage:`<div class="hg">${card('Habits',all.map(baris).join('')||'<small>Belum ada habit.</small>')}${mine}${quick}</div>`}[htab];
+  return `<div class="hero">${HILL}<div><h1>🔁 Habits & Routines</h1>Build consistency, one day at a time.</div></div>
+  <div class="hcats">${[['Today','☑'],['Calendar','📅'],['Analytics','📊'],['Manage','⚙']].map(([k,i])=>`<button data-h="tab" data-id="${k}" class="${htab===k?'navy':''}">${i} ${k}</button>`).join('')}<button class="navy" data-h="new" style="margin-left:auto">＋ New Habit</button></div>${isi}`;
 }
+const TPL={'Morning Routine':['r','Wake up before 07:00','Morning Reading (20 min)','Daily Planning','Exercise (30 min)'],'Evening Routine':['r','Journal','Relax','Siapkan besok'],'Fitness & Health':['Health','Exercise','Drink water','Stretching','Sleep early'],'Reading Challenge':['Learning','Read 20 pages','Write notes'],'Financial Discipline':['Finance','Catat pengeluaran','Cek budget','Menabung']};
+function pakai(k){
+  const [jenis,...l]=TPL[k];
+  if(jenis==='r'){if(!rs().some(r=>r.n===k))rs().push({id:window.nid(),n:k,d:'',t:k[0]==='M'?'06:30':'20:00',days:'Daily',on:true,items:l})}
+  else l.forEach(n=>{if(!hs().some(h=>h.n===n))hs().push({id:window.nid(),n,d:'',c:jenis,w:'Morning',from:hd(),log:{}})});
+  simpan();
+}
+const fbuka={};
+const butir=r=>r.items||String(r.d||'').split('•').map(x=>x.trim()).filter(Boolean);
+const opsional=i=>/\(opsional\)$/i.test(i);
+function rutin(t,dow,fold){
+  let sudah=false;
+  return rs().map(r=>{
+    const l=butir(r),cek=r.log?.[t]||{},wajib=l.filter(i=>!opsional(i)),n=wajib.filter(i=>cek[i]).length,hari=r.on&&(r.days!=='Weekdays'||dow<5);
+    const isi=`${hari?`<div class="bar" style="background:var(--g);margin-top:8px"><i style="width:${wajib.length?n/wajib.length*100:0}%;background:#2fbf8f"></i></div>`+l.map((x,i)=>`<label class="hr"><input type="checkbox" data-rc="${r.id}" data-i="${i}" ${cek[x]?'checked':''}><span style="${cek[x]?'text-decoration:line-through':''}">${esc(x)}</span></label>`).join(''):`<p><small>${r.on?'Tidak dijadwalkan hari ini.':'Nonaktif.'}</small></p>`}<p><button data-h="redit" data-id="${r.id}">Ubah checklist</button></p>`;
+    return fold('r'+r.id,`🕒 ${esc(r.n)} <small>${hari?(wajib.length&&n===wajib.length?'✅ Lengkap':n+'/'+wajib.length):'—'} · ${r.days||'Daily'} ${r.t||''}</small>`,isi,hari&&n<wajib.length&&!sudah&&(sudah=true));
+  }).join('')+`<p style="display:flex;gap:6px;flex-wrap:wrap"><button data-h="rnew">＋ Routine</button>${rs().some(r=>r.n==='Office Preparation')?'':'<button data-h="office">＋ Office Preparation</button>'}</p>`;
+}
+document.addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(k&&e.target.isConnected)fbuka[k]=e.target.open},true);
 let he={};
 const simpan=()=>{window.fb?.notes();render()};
 function hform(rut,x){
   he={rut,x};const pil=(id,l,v)=>`<select id="${id}" aria-label="${id}">${l.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`;
-  $('dlg').innerHTML=`<div><h2>${x?'Edit':'New'} ${rut?'Routine':'Habit'}</h2><label>Name<input id="hn" value="${esc(x?.n||'')}"></label><label>Description<input id="hdx" value="${esc(x?.d||'')}"></label>${rut?`<label>Time<input type="time" id="ht" value="${x?.t||'07:00'}"></label>`:pil('hcx',HC,x?.c)+pil('hw',HW,x?.w)}<p><button class="navy" data-h="save">Save</button> <button data-a="close">Cancel</button> ${x?'<button class="danger" data-h="del">Delete</button>':''}</p></div>`;
+  $('dlg').innerHTML=`<div><h2>${x?'Edit':'New'} ${rut?'Routine':'Habit'}</h2><label>Name<input id="hn" value="${esc(x?.n||'')}"></label><label>Description<input id="hdx" value="${esc(x?.d||'')}"></label>${rut?`<label>Time<input type="time" id="ht" value="${x?.t||'07:00'}"></label><label>Item (satu per baris, tambah "(opsional)" bila tidak wajib)<textarea id="hit" rows="7" style="width:100%">${esc(x?butir(x).join('\n'):'')}</textarea></label>${pil('hdays',['Daily','Weekdays'],x?.days)}<label><input type="checkbox" id="hon" style="width:auto" ${x&&!x.on?'':'checked'}> Aktif</label>`:pil('hcx',HC,x?.c)+pil('hw',HW,x?.w)}<p><button class="navy" data-h="save">Save</button> <button data-a="close">Cancel</button> ${x?'<button class="danger" data-h="del">Delete</button>':''}</p></div>`;
   $('dlg').showModal();
 }
 document.addEventListener('click',e=>{
@@ -519,14 +558,19 @@ document.addEventListener('click',e=>{
   if(a==='new')hform(false);if(a==='rnew')hform(true);
   if(a==='edit')hform(false,hs().find(h=>h.id==id));if(a==='redit')hform(true,rs().find(r=>r.id==id));
   if(a==='cat'){hcat=hcat===id?'':id;render()}
-  if(a==='save'){const n=$('hn').value.trim();if(!n){$('hn').focus();return}const v={n,d:$('hdx').value.trim(),...(rut?{t:$('ht').value}:{c:$('hcx').value,w:$('hw').value})};if(x)Object.assign(x,v);else(rut?rs():hs()).push({id:window.nid(),...v,...(rut?{on:true}:{from:hd(),log:{}})});$('dlg').close();simpan()}
+  if(a==='save'){const n=$('hn').value.trim();if(!n){$('hn').focus();return}const v={n,d:$('hdx').value.trim(),...(rut?{t:$('ht').value,days:$('hdays').value,on:$('hon').checked,items:$('hit').value.split('\n').map(i=>i.trim()).filter(Boolean)}:{c:$('hcx').value,w:$('hw').value})};if(x)Object.assign(x,v);else(rut?rs():hs()).push({id:window.nid(),...v,...(rut?{}:{from:hd(),log:{}})});$('dlg').close();simpan()}
   if(a==='del'&&confirm('Delete "'+x.n+'"?')){const k=rut?'routines':'habits';W[k]=W[k].filter(i=>i!==x);$('dlg').close();simpan()}
+  if(a==='office'){rs().push({id:window.nid(),n:'Office Preparation',d:'Persiapan sebelum berangkat kerja',t:'06:30',days:'Weekdays',on:true,items:['Laptop','Charger laptop','Handphone','Dompet','ID Card / Access Card','Kunci kendaraan','Botol minum (opsional)']});simpan()}
+  if(a==='tab'){htab=id;render()}
+  if(a==='tpl')pakai(id);
   if(a==='demo'){[['Morning Reading','Read books for 20 minutes','Learning','Morning'],['Exercise','Workout or walk for 30 minutes','Health','Morning'],['Daily Planning',"Plan today's priorities",'Professional','Morning'],['Learning Session','Study something new for 30 minutes','Learning','Evening'],['Journal',"Write today's reflection",'Personal Growth','Evening']].forEach(([n,d,c,w])=>hs().push({id:window.nid(),n,d,c,w,from:hd(),log:{}}));[['Morning Routine','Read • Exercise • Plan','07:00'],['Work Routine','Focus Work • Break • Review','09:00'],['Evening Routine','Learn • Journal • Relax','20:00']].forEach(([n,d,t])=>rs().push({id:window.nid(),n,d,t,on:true}));simpan()}
 });
 document.addEventListener('change',e=>{
   const c=e.target.dataset.hc,r=e.target.dataset.hr;
-  if(c){const h=hs().find(h=>h.id==c);if(e.target.checked)h.log[hd()]=1;else delete h.log[hd()];simpan()}
   if(r){rs().find(x=>x.id==r).on=e.target.checked;simpan()}
+  if(c){const h=hs().find(h=>h.id==c);if(e.target.checked)h.log[hd()]=1;else delete h.log[hd()];simpan()}
+  const rc=e.target.dataset.rc;
+  if(rc){const x=rs().find(x=>x.id==rc),k=butir(x)[e.target.dataset.i];x.log=x.log||{};const h=x.log[hd()]||(x.log[hd()]={});if(e.target.checked)h[k]=1;else delete h[k];fbuka['r'+x.id]=true;simpan()}
 });
 const side0=side;
 side=function(){side0();const p=document.querySelector('#side [data-v="Projects"]');if(p)p.insertAdjacentHTML('afterend',`<button class="${page==='Habits'?'on':''}" data-a="go" data-v="Habits">🔁 Habits & Routines</button>`)};
